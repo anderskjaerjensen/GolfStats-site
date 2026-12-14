@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>GolfStats Admin</title>
+<link rel="icon" href="../logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#06110c;--g1:#0c2418;--g2:#133524;--mint:#86dcaa;--mint2:#5fc78d;--ink:#f3efe4;--mute:rgba(236,243,238,.64);--line:rgba(134,220,170,.16);--warn:#e9b44c;--bad:#e5645c}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg)}
+body{min-height:100vh;color:var(--ink);font-family:'Inter','Inter Display',-apple-system,system-ui,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;font-size:14px;background:var(--bg)}
+.bg{position:fixed;inset:0;z-index:-1;background:radial-gradient(1000px 520px at 85% -5%,rgba(40,120,78,.28),transparent 62%),radial-gradient(800px 500px at 0% 40%,rgba(20,70,45,.35),transparent 60%),#06110c}
+button,select,input{font:inherit;color:inherit}
+.top{display:flex;align-items:center;gap:28px;padding:18px 48px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.top img{width:30px;height:30px;border-radius:8px}.top b{font-size:16px;letter-spacing:.2px}.top .sp{flex:1}
+.tabs{display:flex;gap:4px}.tabs button{padding:8px 14px;border-radius:10px;color:var(--mute);font-weight:500;background:none;border:0;cursor:pointer}.tabs button.on{background:var(--g2);color:var(--ink)}
+.who{color:var(--mute);font-size:13px}.btn{border:1px solid var(--line);padding:8px 14px;border-radius:10px;color:var(--ink);font-weight:500;background:none;cursor:pointer}
+.btn:hover{background:rgba(134,220,170,.08)}.btn:disabled{opacity:.45;cursor:default}
+.wrap{padding:30px 48px 56px;max-width:1536px;margin:0 auto}
+h1{font-size:30px;font-weight:650;letter-spacing:-.4px}.sub{color:var(--mute);margin-top:6px}
+.bar{display:flex;gap:12px;align-items:center;margin:24px 0 18px;flex-wrap:wrap}
+.seg{display:flex;background:#0a1a12;border:1px solid var(--line);border-radius:12px;padding:3px}.seg button{padding:8px 16px;border-radius:9px;color:var(--mute);font-weight:500;background:none;border:0;cursor:pointer}.seg button.on{background:var(--g2);color:var(--ink)}
+select{appearance:none;-webkit-appearance:none;border:1px solid var(--line);background:#0a1a12 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2386dcaa' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 14px center;padding:10px 38px 10px 14px;border-radius:12px;font-weight:500;cursor:pointer;max-width:280px}
+select option{background:#0c1f15;color:var(--ink)}
+.kp{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}.kp4{grid-template-columns:repeat(4,1fr)}
+.c{background:linear-gradient(180deg,rgba(19,53,36,.55),rgba(12,31,21,.8));border:1px solid var(--line);border-radius:18px;padding:20px 22px;min-width:0}
+.kp .c small,.tile small{color:var(--mute);font-weight:500;font-size:12.5px}.kp .c b{display:block;font-size:34px;font-weight:650;letter-spacing:-1px;margin:8px 0 4px}.kp .c em{font-style:normal;font-size:12.5px;color:var(--mint)}
+.g2{display:grid;grid-template-columns:1.55fr 1fr;gap:14px;margin-top:14px}.g2e{grid-template-columns:1fr 1fr}.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:14px}.g2r{grid-template-columns:1fr 1.1fr}
+h3{font-size:16px;font-weight:600;margin-bottom:4px}.c p.d{color:var(--mute);font-size:13px;margin-bottom:14px}
+.lg{display:flex;gap:16px;margin-top:10px;color:var(--mute);font-size:12.5px;flex-wrap:wrap}.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.ins{display:flex;gap:12px;align-items:flex-start;padding:14px 0;border-top:1px solid var(--line)}.ins:first-of-type{border-top:0}.ins .n{font-size:22px;font-weight:650;color:var(--mint);min-width:76px}.ins span{color:var(--mute);line-height:1.45}.ins span b{color:var(--ink);font-weight:600}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:640px}th{font-size:12px;color:var(--mute);font-weight:500;text-align:left;padding:0 10px 10px;letter-spacing:.3px}td{padding:12px 10px;border-top:1px solid var(--line)}
+.st{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600}.st.done{background:rgba(95,199,141,.16);color:var(--mint)}.st.early,.st.abandoned{background:rgba(233,180,76,.16);color:var(--warn)}.st.live{background:rgba(120,170,255,.16);color:#9cc0ff}.st.deleted{background:rgba(229,100,92,.16);color:#ff8f88}
+.mono{font-family:ui-monospace,Menlo,monospace;color:var(--mute);font-size:13px}.num{text-align:right}
+.crow{display:flex;align-items:center;gap:12px;margin:12px 0;background:none;border:0;width:100%;text-align:left;cursor:pointer;border-radius:8px}.crow:hover{background:rgba(134,220,170,.05)}.crow .nm{width:170px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.crow .tr{flex:1;height:10px;border-radius:6px;background:rgba(134,220,170,.1);overflow:hidden}.crow .tr i{display:block;height:100%;background:linear-gradient(90deg,#5fc78d,#86dcaa)}.crow .p{width:40px;text-align:right}.crow .k{width:96px;text-align:right;white-space:nowrap}
+.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:30px;flex-wrap:wrap}.meter{min-width:min(430px,100%)}.meter .tr{height:10px;border-radius:6px;background:rgba(134,220,170,.12);overflow:hidden;margin:10px 0 8px}.meter .tr i{display:block;height:100%;background:linear-gradient(90deg,#5fc78d,#86dcaa)}.meter .l{display:flex;justify-content:space-between;color:var(--mute);font-size:12px;gap:12px}
+.eyebrow{color:var(--mint);font-weight:600;letter-spacing:1.6px;font-size:12px;margin-bottom:10px}
+.rank{display:flex;justify-content:space-between;padding:11px 0;border-top:1px solid var(--line)}.rank:first-of-type{border-top:0}.rank span{color:var(--mute)}.rank b{font-weight:600}.rank.gap{margin-top:6px}
+.tile b{display:block;font-size:32px;font-weight:650;letter-spacing:-1px;margin:8px 0 6px}.tile .a{color:var(--mint);font-size:12.5px}.tile .b2{color:var(--mute);font-size:12.5px;margin-top:8px;min-height:16px}
+.foot{display:flex;justify-content:space-between;color:var(--mute);font-size:12.5px;margin-top:22px;gap:16px;flex-wrap:wrap}
+.note{color:var(--mute);font-size:12.5px;margin-top:10px}.empty{color:var(--mute);padding:26px 0;text-align:center}
+.warn{margin:18px 0 0;padding:14px 18px;border-radius:14px;border:1px solid rgba(233,180,76,.45);background:rgba(233,180,76,.08);color:#f1d79a;line-height:1.5}
+.pg{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:14px;color:var(--mute)}
+.login{max-width:380px;margin:12vh auto 0;padding:0 20px}.login .c{padding:30px}.login img{width:46px;height:46px;border-radius:12px;display:block;margin:0 auto 14px}.login h1{font-size:22px;text-align:center}.login .sub{text-align:center;margin-bottom:22px}
+.login label{display:block;color:var(--mute);font-size:12.5px;margin:14px 0 6px}.login input{width:100%;border:1px solid var(--line);background:#0a1a12;border-radius:12px;padding:12px 14px}.login input:focus{outline:2px solid rgba(134,220,170,.45);outline-offset:1px}
+.login .btn{width:100%;margin-top:20px;background:var(--mint2);color:#06110c;border-color:transparent;font-weight:650;padding:12px}.login .btn:disabled{opacity:.6}.login .err{color:#ff8f88;margin-top:14px;min-height:18px;font-size:13px}
+@media(max-width:1100px){.kp{grid-template-columns:repeat(2,1fr)}.kp4{grid-template-columns:repeat(2,1fr)}.g2,.g2e,.g2r{grid-template-columns:1fr}.g4{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){.wrap{padding:22px 16px 40px}.top{padding:14px 16px;gap:14px}.kp,.kp4,.g4{grid-template-columns:1fr 1fr}.kp .c b{font-size:28px}.crow .nm{width:110px}.crow .k{display:none}}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div id="app"></div>
+<script>
+/* GolfStats Admin: læser kun gennem Supabase-funktioner, der selv tjekker is_admin(). */
+const SB_URL='https://rdkkwtzwjfbnrribenkw.supabase.co',SB_KEY='sb_publishable_OuIEifbTgQLA-B6ZFuucAw_eYGN4cVE';
+const MIN_N=30;      /* et hul vises som sikkert først, når der er mindst så mange registreringer */
+const GOAL=2000;     /* datagrundlag-måler i klubrapporten */
+const LS='golfstats-admin';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=(n,d)=>n==null?'–':Number(n).toLocaleString('da-DK',{minimumFractionDigits:d||0,maximumFractionDigits:d||0});
+const pc=(a,b)=>b?Math.round(100*a/b):0;
+const G='#5fc78d',Y='#e9b44c',R='#e5645c';
+const STL={done:'Gennemført',early:'Afbrudt',abandoned:'Afbrudt',live:'Live',deleted:'Slettet'};
+const V={tab:(location.hash||'#overblik').slice(1),state:'all',days:90,course:'',rcourse:'',rdays:365,page:0,PS:50,courses:null,data:null,err:'',busy:false,stamp:null,email:''};
+if(!['overblik','runder','rapporter'].includes(V.tab))V.tab='overblik';
+let ses=null;try{ses=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){}
+const now=()=>Math.floor(Date.now()/1000);
+function store(){try{if(ses)localStorage.setItem(LS,JSON.stringify(ses));else localStorage.removeItem(LS)}catch(e){}}
+function setSes(j,email){ses={at:j.access_token,rt:j.refresh_token,exp:j.expires_at||now()+(j.expires_in||3600),em:email||(j.user&&j.user.email)||(ses&&ses.em)||''};store()}
+async function authReq(path,body){
+  const r=await fetch(SB_URL+path,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  let j=null;try{j=await r.json()}catch(e){}
+  if(!r.ok){const e=new Error((j&&(j.msg||j.error_description||j.message))||('Fejl '+r.status));e.status=r.status;throw e}
+  return j;
+}
+async function token(){
+  if(!ses)return null;if(ses.exp-60>now())return ses.at;
+  try{setSes(await authReq('/auth/v1/token?grant_type=refresh_token',{refresh_token:ses.rt}));return ses.at}catch(e){ses=null;store();return null}
+}
+async function rpc(name,args){
+  const t=await token();if(!t){const e=new Error('Log ind igen');e.status=401;throw e}
+  const r=await fetch(SB_URL+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(args||{})});
+  let j=null;try{j=await r.json()}catch(e){}
+  if(!r.ok){const e=new Error((j&&(j.message||j.msg))||('Fejl '+r.status));e.status=r.status;throw e}
+  return j;
+}
+function errText(e){
+  const m=String((e&&e.message)||e);
+  if(e&&e.status===404||/Could not find the function|schema cache/i.test(m))return 'Funktionerne mangler i Supabase. Kør filen GolfStats-admin-rapport.sql i SQL Editor.';
+  if(/forbidden/i.test(m)||(e&&e.status===403))return 'Din bruger er ikke administrator.';
+  if(e&&e.status===401)return 'Du er logget ud. Log ind igen.';
+  return m;
+}
+/* ---------- login ---------- */
+function loginView(msg){
+  let em='';try{em=localStorage.getItem(LS+'-em')||''}catch(e){}
+  $('#app').innerHTML=`<div class="login"><div class="c"><img src="../logo.png" alt=""><h1>GolfStats Admin</h1><div class="sub">Kun til administrator</div>
+  <form onsubmit="doLogin(event)"><label for="em">E-mail</label><input id="em" type="email" autocomplete="username" required value="${esc(em)}"><label for="pw">Adgangskode</label><input id="pw" type="password" autocomplete="current-password" required>
+  <button class="btn" id="lb" type="submit">Log ind</button><div class="err" id="le" role="alert">${esc(msg||'')}</div></form></div></div>`;
+  setTimeout(()=>{const e=$(em?'#pw':'#em');if(e)e.focus()},30);
+}
+async function doLogin(ev){
+  ev.preventDefault();const em=$('#em').value.trim(),pw=$('#pw').value;if(!em||!pw)return;
+  const b=$('#lb');b.disabled=true;b.textContent='Logger ind …';$('#le').textContent='';
+  try{
+    const j=await authReq('/auth/v1/token?grant_type=password',{email:em,password:pw});
+    setSes(j,em);try{localStorage.setItem(LS+'-em',em)}catch(e){}
+    const a=await rpc('is_admin',{});
+    if(a!==true){ses=null;store();loginView('Din bruger er ikke administrator.');return}
+    start();
+  }catch(e){b.disabled=false;b.textContent='Log ind';$('#le').textContent=e.status===400?'Forkert e-mail eller adgangskode.':errText(e)}
+}
+function logout(){ses=null;store();V.data=null;V.courses=null;loginView('')}
+/* ---------- grafik ---------- */
+function barsSvg(vals,o){
+  const w=o.w||720,h=o.h||190,pad=26,gap=o.gap||8,n=vals.length,cols=o.colors||[G],hi=o.hi||{},dim=o.dim||{};
+  const tot=v=>Array.isArray(v)?v.reduce((a,b)=>a+b,0):v,mx=Math.max(1,...vals.map(tot))*1.12,bw=(w-gap*(n-1))/n;
+  let s=`<svg viewBox="0 0 ${w} ${h+pad}" width="100%" style="display:block" role="img" aria-label="${esc(o.aria||'Søjlediagram')}">`;
+  for(let g=1;g<=4;g++){const y=h-h*g/4;s+=`<line x1="0" x2="${w}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="rgba(134,220,170,.1)"/>`}
+  vals.forEach((v,i)=>{
+    const x=i*(bw+gap),vs=Array.isArray(v)?v:[v];let y=h;
+    vs.forEach((a,j)=>{const bh=h*a/mx;y-=bh;const col=hi[i]||cols[j]||cols[0];
+      if(bh>0)s+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${col}"${dim[i]?' fill-opacity=".28" stroke="'+col+'" stroke-dasharray="3 3"':''}/>`});
+    if(o.labels)s+=`<text x="${(x+bw/2).toFixed(1)}" y="${h+17}" fill="rgba(236,243,238,.55)" font-size="11.5" text-anchor="middle">${esc(o.labels[i])}</text>`;
+  });
+  return s+'</svg>';
+}
+function lineSvg(pts,labels){
+  const w=520,h=170;if(!pts.length)return '';
+  const vs=pts.map(p=>p.v),lo=Math.floor(Math.min(...vs)-1),hi=Math.ceil(Math.max(...vs)+1),n=pts.length;
+  const X=i=>n===1?w/2:i*(w/(n-1)),Yy=v=>h-(v-lo)/(hi-lo||1)*h;
+  let s=`<svg viewBox="0 0 ${w} ${h+26}" width="100%" style="display:block" role="img" aria-label="Gennemsnitsscore pr. måned">`;
+  for(let g=0;g<=4;g++){const y=h*g/4;s+=`<line x1="0" x2="${w}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="rgba(134,220,170,.1)"/>`}
+  const d=pts.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+','+Yy(p.v).toFixed(1)).join(' ');
+  if(n>1)s+=`<path d="${d} L${w},${h} L0,${h} Z" fill="rgba(95,199,141,.10)"/><path d="${d}" fill="none" stroke="#86dcaa" stroke-width="2.6" stroke-linejoin="round"/>`;
+  pts.forEach((p,i)=>{s+=`<circle cx="${X(i).toFixed(1)}" cy="${Yy(p.v).toFixed(1)}" r="3.8" fill="#06110c" stroke="#86dcaa" stroke-width="2"/>`;
+    s+=`<text x="${X(i).toFixed(1)}" y="${h+18}" fill="rgba(236,243,238,.55)" font-size="11.5" text-anchor="${n===1?'middle':i===0?'start':i===n-1?'end':'middle'}">${esc(labels[i])}</text>`});
+  return s+'</svg>';
+}
+const MON=['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
+function isoWeek(d){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);const y=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y)/864e5+1)/7)}
+function mins(m){if(m==null)return '–';const h=Math.floor(m/60),r=Math.round(m%60);return h?`${h}t ${String(r).padStart(2,'0')}m`:`${r}m`}
+function when(t){try{return new Date(t).toLocaleString('da-DK',{weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Copenhagen'})}catch(e){return ''}}
+/* ---------- skal ---------- */
+function shell(inner){
+  const T=[['overblik','Overblik'],['runder','Runder'],['rapporter','Rapporter']];
+  $('#app').innerHTML=`<div class="top"><img src="../logo.png" alt=""><b>GolfStats Admin</b><div class="tabs" role="tablist">${T.map(([k,l])=>`<button role="tab" class="${V.tab===k?'on':''}" aria-selected="${V.tab===k}" onclick="setTab('${k}')">${l}</button>`).join('')}</div><div class="sp"></div><span class="who">${esc((ses&&ses.em)||'')}</span><button class="btn" onclick="logout()">Log ud</button></div><div class="wrap">${inner}</div>`;
+}
+function setTab(k){V.tab=k;V.page=0;V.data=null;try{history.replaceState(null,'','#'+k)}catch(e){}load()}
+function warn(){return V.err?`<div class="warn" role="alert">${esc(V.err)}</div>`:''}
+function filters(withState){
+  const cs=(V.courses||[]).map(c=>`<option value="${esc(c.course)}"${V.course===c.course?' selected':''}>${esc(c.course)}</option>`).join('');
+  const seg=[['all','Alle'],['done','Gennemførte'],['unfinished','Afbrudt'],['deleted','Slettet']];
+  return `<div class="bar">${withState?`<div class="seg" role="group" aria-label="Status">${seg.map(([k,l])=>`<button class="${V.state===k?'on':''}" aria-pressed="${V.state===k}" onclick="setF('state','${k}')">${l}</button>`).join('')}</div>`:''}
+  <select aria-label="Periode" onchange="setF('days',+this.value)">${[[7,'Sidste 7 dage'],[30,'Sidste 30 dage'],[90,'Sidste 90 dage'],[365,'Sidste 12 måneder'],[0,'Alle perioder']].map(([d,l])=>`<option value="${d}"${V.days===d?' selected':''}>${l}</option>`).join('')}</select>
+  <select aria-label="Bane" onchange="setF('course',this.value)"><option value="">Alle baner</option>${cs}</select>
+  <button class="btn" onclick="load()" ${V.busy?'disabled':''}>Opdatér</button></div>`;
+}
+function setF(k,v){V[k]=v;V.page=0;load()}
+/* ---------- overblik ---------- */
+function overblik(d){
+  const k=d.kpi,un=k.early+k.abandoned;
+  let wk=(d.weekly||[]).map(w=>{const dt=new Date(w.wk+'T12:00:00');return {l:'U'+isoWeek(dt),v:[w.done,w.early,w.deleted+w.live]}});
+  const weekly=wk.length?barsSvg(wk.map(x=>x.v),{w:720,h:200,colors:[G,Y,R],labels:wk.map(x=>x.l),gap:10,aria:'Runder pr. uge'}):'<div class="empty">Ingen runder i perioden.</div>';
+  const stops=d.stops||[],ts=stops.reduce((a,b)=>a+b,0),pk=ts?stops.indexOf(Math.max(...stops)):-1;
+  const stopsSvg=ts?barsSvg(stops,{w:720,h:190,colors:[Y],labels:stops.map((_,i)=>i+1),hi:pk>=0?{[pk]:R}:{},aria:'Afbrudte runder pr. hul'}):'<div class="empty">Ingen afbrudte runder i perioden.</div>';
+  const ins=[];
+  if(ts>=5&&pk>=0)ins.push([pc(stops[pk],ts)+'%',`af de afbrudte runder stopper <b>efter hul ${pk+1}</b>.`]);
+  const cs=(d.courses||[]).filter(c=>c.rounds>=10).sort((a,b)=>a.done_pct-b.done_pct)[0];
+  if(cs&&(d.courses||[]).filter(c=>c.rounds>=10).length>1)ins.push([cs.done_pct+'%',`gennemførelse på <b>${esc(cs.course)}</b>, den laveste af banerne.`]);
+  if(k.avg_min!=null)ins.push([mins(k.avg_min),'er gennemsnitlig rundetid for <b>gennemførte</b> runder.']);
+  if(k.players>0)ins.push([pc(k.returning,k.players)+'%','af spillerne har <b>mere end én runde</b> registreret.']);
+  const insH=ins.length?ins.map(([n,t])=>`<div class="ins"><div class="n">${n}</div><span>${t}</span></div>`).join(''):'<div class="empty">Der er endnu for få runder til at udlede noget.</div>';
+  const cr=(d.courses||[]).slice(0,8).map((c,i)=>`<button class="crow" onclick="openRep(${i})" aria-label="Åbn rapport for ${esc(c.course)}"><span class="nm">${esc(c.course)}</span><span class="tr"><i style="width:${c.done_pct}%"></i></span><span class="mono p">${c.done_pct}%</span><span class="mono k">${nf(c.rounds)} runder</span></button>`).join('')||'<div class="empty">Ingen baner endnu.</div>';
+  return `<h1>Overblik</h1><div class="sub">Slagspil fra alle enheder${V.stamp?' · opdateret kl. '+V.stamp:''}</div>${warn()}${filters(true)}
+  <div class="kp"><div class="c"><small>Runder logget</small><b>${nf(k.rounds)}</b><em>${nf(k.new7)} seneste 7 dage</em></div><div class="c"><small>Spillere</small><b>${nf(k.players)}</b><em>${nf(k.active7)} aktive denne uge</em></div>
+  <div class="c"><small>Gennemførte</small><b>${pc(k.done,k.rounds)}%</b><em>${nf(k.done)} af ${nf(k.rounds)} runder</em></div><div class="c"><small>Afbrudte</small><b>${pc(un,k.rounds)}%</b><em style="color:var(--warn)">${nf(un)} runder</em></div><div class="c"><small>Slettede</small><b>${pc(k.deleted,k.rounds)}%</b><em style="color:#ff8f88">${nf(k.deleted)} runder</em></div></div>
+  <div class="g2"><div class="c"><h3>Runder pr. uge</h3><p class="d">Fordelt på status, seneste 12 uger</p>${weekly}<div class="lg"><span><i style="background:${G}"></i>Gennemført</span><span><i style="background:${Y}"></i>Afbrudt</span><span><i style="background:${R}"></i>Slettet og i gang</span></div></div>
+  <div class="c"><h3>Det kan du se lige nu</h3><p class="d">Automatiske iagttagelser</p>${insH}</div></div>
+  <div class="g2 g2e"><div class="c"><h3>Hvor stopper runderne?</h3><p class="d">Antal afbrudte runder efter hvert hul</p>${stopsSvg}</div><div class="c"><h3>Runder pr. bane</h3><p class="d">Andel gennemførte. Tryk på en bane for at åbne rapporten.</p>${cr}</div></div>
+  <div class="c" style="margin-top:14px"><h3>Seneste runder</h3><p class="d">Spillere vises kun med et anonymt id</p>${roundsTable(d.recent||[])}</div>`;
+}
+function roundsTable(rows){
+  if(!rows.length)return '<div class="empty">Ingen runder at vise.</div>';
+  return `<div class="tw"><table><tr><th>BANE</th><th>SPILLER</th><th>START</th><th>HUL</th><th class="num">SLAG</th><th>STATUS</th><th class="num">TID</th></tr>${rows.map(r=>`<tr><td><b>${esc(r.course||'Uden banenavn')}</b></td><td class="mono">${esc(r.player)}</td><td>${esc(when(r.t0))}</td><td>${nf(r.holes_played)} / ${nf(r.holes_planned||18)}</td><td class="num">${r.score!=null&&r.holes_played>0?nf(r.score):'–'}</td><td><span class="st ${esc(r.state)}">${esc(STL[r.state]||r.state)}</span></td><td class="num mono">${mins(r.minutes)}</td></tr>`).join('')}</table></div>`;
+}
+function openRep(i){const c=(V.data&&V.data.courses||[])[i];if(!c)return;V.rcourse=c.course;V.tab='rapporter';V.data=null;try{history.replaceState(null,'','#rapporter')}catch(e){}load()}
+/* ---------- runder ---------- */
+function runder(d){
+  const tot=d.total||0,from=tot?V.page*V.PS+1:0,to=Math.min(tot,(V.page+1)*V.PS);
+  return `<h1>Runder</h1><div class="sub">${nf(tot)} runder i filteret</div>${warn()}${filters(true)}<div class="c">${roundsTable(d.rows||[])}
+  <div class="pg"><span>${from}–${to} af ${nf(tot)}</span><button class="btn" onclick="pg(-1)" ${V.page<=0?'disabled':''}>Forrige</button><button class="btn" onclick="pg(1)" ${to>=tot?'disabled':''}>Næste</button></div></div>`;
+}
+function pg(n){V.page=Math.max(0,V.page+n);load()}
+/* ---------- rapport ---------- */
+function rapport(d){
+  const cs=(V.courses||[]).map(c=>`<option value="${esc(c.course)}"${V.rcourse===c.course?' selected':''}>${esc(c.course)}</option>`).join('');
+  const sel=`<div class="bar"><select aria-label="Bane" onchange="V.rcourse=this.value;load()">${cs||'<option value="">Ingen baner endnu</option>'}</select><select aria-label="Periode" onchange="V.rdays=+this.value;load()">${[[90,'Sidste 90 dage'],[365,'Sidste 12 måneder'],[0,'Alle perioder']].map(([x,l])=>`<option value="${x}"${V.rdays===x?' selected':''}>${l}</option>`).join('')}</select><button class="btn" onclick="load()" ${V.busy?'disabled':''}>Opdatér</button></div>`;
+  if(!V.rcourse)return `<h1>Klubrapport</h1><div class="sub">Vælg en bane</div>${warn()}${sel}<div class="c empty">Der er ingen baner med runder endnu.</div>`;
+  if(!d)return `<h1>Klubrapport</h1>${warn()}${sel}`;
+  const m=d.meta,sc=d.score,sm=d.summary,H=d.holes||[];
+  if(!m.rounds)return `<div class="eyebrow">SÆSONRAPPORT</div><h1>${esc(V.rcourse)}</h1>${warn()}${sel}<div class="c empty">Ingen runder på banen i perioden.</div>`;
+  const ok=H.filter(h=>h.n>=MIN_N&&h.avg_over!=null);
+  const over=H.map(h=>h.avg_over==null?0:Math.max(0,h.avg_over));
+  const sorted=ok.map(h=>h.avg_over).sort((a,b)=>a-b),t1=sorted[Math.floor(sorted.length/3)],t2=sorted[Math.floor(sorted.length*2/3)];
+  const hi={},dim={};H.forEach((h,i)=>{if(h.n<MIN_N||h.avg_over==null){dim[i]=1;hi[i]='#8a9a90'}else hi[i]=h.avg_over<=t1?G:h.avg_over<=t2?Y:R});
+  const chart=H.length?barsSvg(over,{w:760,h:190,labels:H.map(h=>h.hole),hi,dim,colors:[G],aria:'Gennemsnit over par pr. hul'}):'<div class="empty">Ingen hul-data.</div>';
+  const so=ok.slice().sort((a,b)=>b.avg_over-a.avg_over),hard=so.slice(0,4),easy=so.length>4?so.slice(-4).reverse():[];
+  const sg=v=>(v>=0?'+':'')+nf(v,2);
+  const rk=(arr,c)=>arr.map(h=>`<div class="rank"><span>Hul ${h.hole} · par ${h.par}</span><b style="color:${c}">${sg(h.avg_over)}</b></div>`).join('');
+  const bestW=(key,nk)=>{const a=H.filter(h=>h[nk]>=MIN_N&&h[key]!=null).sort((x,y)=>y[key]-x[key]);return a.length>1?[a[0],a[a.length-1]]:null};
+  const fwb=bestW('fw_pct','fw_n'),gb=bestW('gir_pct','gir_n');
+  const tile=(l,v,a,b)=>`<div class="c tile"><small>${l}</small><b>${v}</b><span class="a">${a||'&nbsp;'}</span><div class="b2">${b||''}</div></div>`;
+  const mo=(d.monthly||[]).filter(x=>x.avg!=null),line=mo.length?lineSvg(mo.map(x=>({v:x.avg})),mo.map(x=>MON[+x.m.slice(5)-1])):'<div class="empty">Endnu ingen gennemførte runder med fuld score.</div>';
+  const hrs=[];for(let h=7;h<=18;h++)hrs.push(h);const days=['Man','Tir','Ons','Tor','Fre','Lør','Søn'],cnt={};let mx=0,peak=null;
+  (d.heat||[]).forEach(x=>{cnt[x.d+'-'+x.h]=x.n;if(x.h>=7&&x.h<=18&&x.n>mx){mx=x.n;peak=x}});
+  let hm='<div style="display:grid;grid-template-columns:40px repeat(12,1fr);gap:4px;margin-top:6px"><span></span>'+hrs.map(h=>`<span style="text-align:center;font-size:11.5px;color:var(--mute)">${h}</span>`).join('');
+  days.forEach((dn,di)=>{hm+=`<span style="font-size:12px;color:var(--mute);align-self:center">${dn}</span>`;hrs.forEach(h=>{const n=cnt[(di+1)+'-'+h]||0,a=mx?n/mx:0;hm+=`<span title="${dn} kl. ${h}: ${n} runder" style="height:24px;border-radius:5px;background:rgba(95,199,141,${(0.07+a*.85).toFixed(2)})"></span>`})});hm+='</div>';
+  const mp=Math.min(100,Math.round(100*m.rounds/GOAL));
+  const lowN=H.some(h=>h.n<MIN_N);
+  return `<div class="hero"><div><div class="eyebrow">SÆSONRAPPORT</div><h1>${esc(V.rcourse)}</h1><div class="sub">Baseret på spillernes egne registreringer, hul for hul og slag for slag</div></div>
+  <div class="c meter"><h3 style="font-size:14px">Datagrundlag</h3><div class="tr"><i style="width:${mp}%"></i></div><div class="l"><span><b style="color:var(--ink)">${nf(m.rounds)} runder</b> fra ${nf(m.players)} ${m.players==1?'spiller':'spillere'}</span><span>Mål: ${nf(GOAL)}</span></div><div class="note">Rapporten bliver skarpere for hver runde, der logges.</div></div></div>${warn()}${sel}
+  <div class="kp kp4"><div class="c"><small>Runder logget</small><b>${nf(m.rounds)}</b><em>${nf(m.new30)} seneste 30 dage</em></div><div class="c"><small>Spillere</small><b>${nf(m.players)}</b><em>unikke enheder</em></div>
+  <div class="c"><small>Gennemsnitsscore</small><b>${sc.avg!=null?nf(sc.avg,1):'–'}</b><em>${sc.avg_over!=null?(sc.avg_over>=0?'+':'')+nf(sc.avg_over,1)+' over par':'Ingen færdige runder endnu'}</em></div>
+  <div class="c"><small>Gennemførte runder</small><b>${pc(m.done,m.done+m.unfinished)}%</b><em>${nf(m.done)} af ${nf(m.done+m.unfinished)}</em></div></div>
+  <div class="g2"><div class="c"><h3>Banens sværhedsgrad hul for hul</h3><p class="d">Gennemsnitlig score over par. Rød er sværest, grøn er lettest.</p>${chart}<div class="lg"><span><i style="background:${G}"></i>Letteste tredjedel</span><span><i style="background:${Y}"></i>Midten</span><span><i style="background:${R}"></i>Sværeste tredjedel</span>${lowN?`<span><i style="background:#8a9a90;opacity:.5"></i>Færre end ${MIN_N} registreringer</span>`:''}</div></div>
+  <div class="c"><h3>Banens sværeste og letteste huller</h3><p class="d">Gennemsnit over par · mindst ${MIN_N} registreringer</p>${hard.length?rk(hard,'#ff8f88')+(easy.length?'<div class="rank gap" style="border-top:0;padding:0"></div>'+rk(easy,'var(--mint)'):''):'<div class="empty">For få registreringer pr. hul endnu.</div>'}</div></div>
+  <div class="g4">${tile('Fairways ramt',sm.fw_pct!=null?sm.fw_pct+'%':'–',fwb?`Hul ${fwb[0].hole} højest: ${fwb[0].fw_pct}%`:'',fwb?`Hul ${fwb[1].hole} lavest: ${fwb[1].fw_pct}%`:'')}${tile('Greens i regulation',sm.gir_pct!=null?sm.gir_pct+'%':'–',gb?`Hul ${gb[0].hole} højest: ${gb[0].gir_pct}%`:'',gb?`Hul ${gb[1].hole} lavest: ${gb[1].gir_pct}%`:'')}${tile('Putts pr. runde',sm.putts_per_round!=null?nf(sm.putts_per_round,1):'–',sm.putts_per_gir!=null?nf(sm.putts_per_gir,2)+' pr. green ramt':'','')}${tile('Par save ved misset green',sm.par_save_pct!=null?sm.par_save_pct+'%':'–',sm.par_save_n?'Ud af '+nf(sm.par_save_n)+' huller':'','')}</div>
+  <div class="g2 g2r"><div class="c"><h3>Udvikling over tid</h3><p class="d">Gennemsnitsscore pr. måned</p>${line}</div><div class="c"><h3>Hvornår spilles banen?</h3><p class="d">Starttidspunkt, mørkere er flere runder</p>${hm}<div class="note">${peak?`Travleste tidspunkt: ${days[peak.d-1].toLowerCase()} kl. ${peak.h}. `:''}Gennemsnitlig rundetid: <b style="color:var(--ink)">${mins(m.avg_min)}</b></div></div></div>
+  <div class="foot"><span>Fortroligt · udarbejdet af GolfStats for ${esc(V.rcourse)}</span><span>Opdateres løbende${V.stamp?' · hentet kl. '+V.stamp:''}</span></div>`;
+}
+/* ---------- indlæsning ---------- */
+async function ensureCourses(){
+  if(V.courses)return;
+  const o=await rpc('rd_admin_overview',{p_days:0,p_course:null,p_state:'all'});
+  V.courses=o.courses||[];
+  if(!V.rcourse&&V.courses.length)V.rcourse=V.courses[0].course;
+}
+async function load(){
+  if(!ses)return loginView('');
+  V.busy=true;V.err='';
+  shell('<div class="empty">Henter …</div>');
+  try{
+    await ensureCourses();
+    if(V.tab==='overblik'){V.data=await rpc('rd_admin_overview',{p_days:V.days,p_course:V.course||null,p_state:V.state})}
+    else if(V.tab==='runder'){V.data=await rpc('rd_admin_rounds',{p_days:V.days,p_course:V.course||null,p_state:V.state,p_limit:V.PS,p_offset:V.page*V.PS})}
+    else{V.data=V.rcourse?await rpc('rd_admin_report',{p_course:V.rcourse,p_days:V.rdays}):null}
+    V.stamp=new Date().toLocaleTimeString('da-DK',{hour:'2-digit',minute:'2-digit'});
+  }catch(e){
+    if(e.status===401||/forbidden/i.test(e.message)&&e.status!==undefined&&e.status===401){return loginView(errText(e))}
+    V.err=errText(e);V.data=null;
+  }
+  V.busy=false;paint();
+}
+function paint(){
+  const emptyK={kpi:{rounds:0,players:0,done:0,early:0,deleted:0,live:0,abandoned:0,active7:0,new7:0,avg_min:null,returning:0},weekly:[],stops:[],courses:[],recent:[]};
+  let h;
+  if(V.tab==='overblik')h=overblik(V.data||emptyK);
+  else if(V.tab==='runder')h=runder(V.data||{total:0,rows:[]});
+  else h=rapport(V.data);
+  shell(h);
+}
+function start(){load()}
+addEventListener('hashchange',()=>{const t=(location.hash||'').slice(1);if(['overblik','runder','rapporter'].includes(t)&&t!==V.tab&&ses){V.tab=t;V.data=null;load()}});
+(async()=>{
+  if(ses){
+    try{const a=await rpc('is_admin',{});if(a===true){start();return}ses=null;store();loginView('Din bruger er ikke administrator.');return}
+    catch(e){if(e.status===401){loginView('');return}start();return}
+  }
+  loginView('');
+})();
+</script>
+</body>
+</html>
