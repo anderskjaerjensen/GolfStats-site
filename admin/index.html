@@ -652,7 +652,7 @@ async function load(){
     V.stamp=new Date().toLocaleTimeString('da-DK',{hour:'2-digit',minute:'2-digit'});
   }catch(e){
     if(e.status===401||/forbidden/i.test(e.message)&&e.status!==undefined&&e.status===401){return loginView(errText(e))}
-    V.err=errText(e);V.data=null;
+    V.err=(V.tab==='tekst'||V.tab==='baner')?errT(e):errText(e);V.data=null;
   }
   V.busy=false;paint();
 }
@@ -664,6 +664,7 @@ function paint(){
   else if(V.tab==='tekst')h=tekst();
   else if(V.tab==='baner')h=baner();
   else h=rapport(V.data);
+  if(V.err&&((V.tab==='baner'&&!BN.list&&!BN.ed)||(V.tab==='tekst'&&!V.tx)))h='<div class="hero"><div><div class="eyebrow">ADMINISTRATION</div><h1>'+(V.tab==='baner'?'Baner':'Tekstbibliotek')+'</h1></div></div>'+warn()+'<div class="row"><button class="bt" onclick="load()">Prøv igen</button></div>';
   shell(h);
   if(V.tab==='baner'&&BN.ed)banAfter();
 }
