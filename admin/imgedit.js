@@ -68,11 +68,26 @@ function pickSource(S,op){
   op.src=[w[1],w[2],pw,ph];op.sh=[(rm[0]-w[3])*m,(rm[1]-w[4])*m,(rm[2]-w[5])*m].map(v=>Math.round(v*10)/10);
   return op;
 }
+/* Bevar sort kontur: tynde mørke linjer, der kommer udefra og ind i markeringen (fx fairwaykant), bevares ved Erstat/Slet */
+function keepLines(S,bb,m){
+  const{W,wd}=S,w=bb.w,h=bb.h,L=new Float32Array(w*h),B=new Float32Array(w*h);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=((bb.y+y)*W+bb.x+x)*4;L[y*w+x]=B[y*w+x]=.3*wd[i]+.59*wd[i+1]+.11*wd[i+2]}
+  boxBlur(B,w,h,6);
+  const D=new Uint8Array(w*h);for(let i=0;i<w*h;i++)D[i]=(B[i]-L[i]>13)?1:0;
+  const dep=new Int16Array(w*h).fill(-1),q=[];
+  for(let i=0;i<w*h;i++)if(D[i]&&m[i]<.999){dep[i]=0;q.push(i)}
+  for(let k=0;k<q.length;k++){const p=q[k];if(dep[p]>=34)continue;const x=p%w,y=(p/w)|0;
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=w||ny>=h)continue;const j=ny*w+nx;if(D[j]&&dep[j]<0&&m[j]>0){dep[j]=dep[p]+1;q.push(j)}}}
+  const K=new Float32Array(w*h);for(let i=0;i<w*h;i++)if(dep[i]>=0)K[i]=1;
+  boxBlur(K,w,h,1);for(let i=0;i<w*h;i++)K[i]=Math.min(1,K[i]*1.6);
+  return K;
+}
 function applyFill(S,op){
   const{W,H,wd}=S;if(!op.src&&!pickSource(S,op))return;
   const bb=bboxOf(op.poly,op.f*2+4,W,H),m=maskOf(op.poly,bb,op.f),[sx,sy,pw,ph]=op.src,sh=op.sh,o=op.o;
+  const keep=op.kc?keepLines(S,bb,m):null;
   for(let y=0;y<bb.h;y++)for(let x=0;x<bb.w;x++){
-    const a=m[y*bb.w+x]*o;if(a<.003)continue;
+    let a=m[y*bb.w+x]*o;if(keep)a*=1-keep[y*bb.w+x];if(a<.003)continue;
     let tx=x%pw,ty=y%ph;if((x/pw|0)&1)tx=pw-1-tx;if((y/ph|0)&1)ty=ph-1-ty;
     const si=((sy+ty)*W+sx+tx)*4,di=((bb.y+y)*W+bb.x+x)*4;
     for(let c=0;c<3;c++){const v=clamp(wd[si+c]+sh[c],0,255);wd[di+c]=wd[di+c]*(1-a)+v*a}
@@ -349,11 +364,11 @@ function rebuild(){S.wd.set(S.od.data);for(const op of S.ops)applyOp(S,op);putAl
 function commit(){
   const p=S.p;let op=null;
   if(S.tool==='fill'){
-    if(!S.sel)return;op={t:'fill',poly:S.sel.map(q=>[Math.round(q[0]*10)/10,Math.round(q[1]*10)/10]),k:p.kind,m:p.m,f:p.f,o:p.o};
+    if(!S.sel)return;op={t:'fill',poly:S.sel.map(q=>[Math.round(q[0]*10)/10,Math.round(q[1]*10)/10]),k:p.kind,m:p.m,f:p.f,o:p.o,kc:p.kc!==false};
     if(!pickSource(S,op)){msg('Fandt ingen passende tekstur i billedet.');return}
   }else if((S.tool==='copy'||S.tool==='move')&&S.float){
     const f=S.float;op={t:'paste',poly:S.sel.map(q=>[Math.round(q[0]*10)/10,Math.round(q[1]*10)/10]),dx:Math.round(f.dx*10)/10,dy:Math.round(f.dy*10)/10,rot:f.rot,sc:f.sc,f:p.fx,o:1};
-    if(S.tool==='move'){op.vac={t:'fill',poly:null,k:'near',m:.8,f:Math.max(8,p.fx),o:1};}
+    if(S.tool==='move'){op.vac={t:'fill',poly:null,k:'near',m:.8,f:Math.max(8,p.fx),o:1,kc:p.kc!==false};}
   }
   if(!op)return;
   const before=S.wd.slice();
@@ -1007,7 +1022,7 @@ function elPanel(){
    <small style="margin-top:-8px">Større følsomhed tager mere med. Kant udenom tager konturen og skyggen med.</small>
    ${sel?`<div class="cd"><span class="lb" style="margin-bottom:6px">Valgt: ${nm}</span><small>${i.area} pixels${S.elz&&S.z?' · zonen følger med':''}</small>
    <div class="ch" style="margin-top:10px"><button class="bt" id="ie-elmv">Flyt</button><button class="bt" id="ie-elcp">Kopiér</button><button class="bt" id="ie-eldl">Slet</button></div>
-   <div class="ch" style="margin-top:8px"><button class="${p.elz?'on':''}" id="ie-elzs">Flyt zonen med: ${p.elz?'til':'fra'}</button></div></div>`:'<small>Intet element valgt.</small>'}`;
+   <div class="ch" style="margin-top:8px"><button class="${p.elz?'on':''}" id="ie-elzs">Flyt zonen med: ${p.elz?'til':'fra'}</button></div><div class="ch" style="margin-top:8px"><button class="${p.kc!==false?'on':''}" id="ie-elkc">Bevar sort kontur: ${p.kc!==false?'til':'fra'}</button></div></div>`:'<small>Intet element valgt.</small>'}`;
 }
 function elWire(){
   const r=S.root,q=(id,f)=>{const b=r.querySelector(id);if(b)b.onclick=f};
@@ -1017,6 +1032,7 @@ function elWire(){
   q('#ie-elmv',()=>{S.elBack='el';setTool('move')});
   q('#ie-elcp',()=>{S.elBack='el';setTool('copy')});
   q('#ie-eldl',()=>{const sf=S.p.f;S.p.kind='rough';S.p.f=6;S.elDel=true;S.tool='fill';commit();S.elDel=false;S.p.f=sf});
+  q('#ie-elkc',()=>{S.p.kc=S.p.kc===false;buildPanel()});
   q('#ie-elzs',()=>{S.p.elz=!S.p.elz;buildPanel()});
 }
 function elXf(op,poly){
