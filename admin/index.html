@@ -444,7 +444,7 @@ async function txPublish(){
 }
 
 /* ---------- Baner ---------- */
-const GIMG={'hornbæk golfklub':['hornbaek','b3'],'san roque new course':['sanroque','b22'],'los moriscos':['losmoriscos','b6'],'kokkedal golfklub':['kokkedal','b2'],'elisefarm golf club':['elisefarm','b2']};
+const GIMG={'hornbæk golfklub':['hornbaek','b83'],'san roque new course':['sanroque','b22'],'los moriscos':['losmoriscos','b6'],'kokkedal golfklub':['kokkedal','b2'],'elisefarm golf club':['elisefarm','b2']};
 const GURL='https://app.golfstats.dk/guides/';
 const ZCL=[['g','Green','#a8e08a'],['f','Fairway','#6fb34a'],['r','Rough','#2f6a3a'],['p','Sti','#caa86a'],['b','Bunker','#e6d9a6'],['w','Vand','#4aa3d6']];
 const ZBSZ=[['Lille',.003],['Mellem',.007],['Stor',.015]];
@@ -498,14 +498,14 @@ async function banOpen(key){
 function banImg(){
   const E=BN.ed,g=GIMG[E.C.key];E.img=null;if(!g){banDraw();return}
   const im=new Image(),h=E.h;im.crossOrigin='anonymous';im.onload=()=>{if(BN.ed===E&&E.h===h){E.img=im;banSize();banDraw()}};im.onerror=()=>{if(BN.ed===E&&E.h===h){E.img=false;banDraw()}};
-  im.src=GURL+g[0]+'/'+pad2(h)+'.jpg';
+  im.src=GURL+g[0]+'/'+pad2(h)+'.jpg?v='+g[1];
   banZLoad(E,h,g[0]);
 }
 /* Appens egne zoner (NNz.png + NNg.png) som masker pr. type, så de kan vises og tjekkes */
 function banZLoad(E,h,dir){
   E.zm=null;E.zc={};
   const ld=u=>new Promise(r=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>r(i);i.onerror=()=>r(null);i.src=u});
-  Promise.all([ld(GURL+dir+'/'+pad2(h)+'z.png'),ld(GURL+dir+'/'+pad2(h)+'g.png')]).then(([zi,gi])=>{
+  Promise.all([ld(GURL+dir+'/'+pad2(h)+'z.png?v='+(GIMG[E.C.key]||[])[1]),ld(GURL+dir+'/'+pad2(h)+'g.png?v='+(GIMG[E.C.key]||[])[1])]).then(([zi,gi])=>{
     if(BN.ed!==E||E.h!==h)return;
     if(!zi){E.zm=false;banDraw();const m=document.getElementById('bnzh');if(m)m.textContent='Ingen zonekort til dette hul.';return}
     try{
