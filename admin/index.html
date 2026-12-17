@@ -87,6 +87,7 @@ textarea.fld{resize:vertical;min-height:44px}.fld:focus{outline:2px solid rgba(1
 <body>
 <div class="bg"></div>
 <div id="app"></div>
+<script src="imgedit.js"></script>
 <script>
 /* GolfStats Admin: læser kun gennem Supabase-funktioner, der selv tjekker is_admin(). */
 const SB_URL='https://rdkkwtzwjfbnrribenkw.supabase.co',SB_KEY='sb_publishable_OuIEifbTgQLA-B6ZFuucAw_eYGN4cVE';
@@ -495,6 +496,10 @@ async function banOpen(key){
   }catch(e){V.err=errT(e)}
   paint();
 }
+function banOpenIE(){
+  const E=BN.ed,g=GIMG[E.C.key];if(!g||!window.IE)return;
+  IE.open({ck:E.C.key,hole:E.h,title:E.C.name+' › Hul '+E.h,imgUrl:GURL+g[0]+'/'+pad2(E.h)+'.jpg?v='+g[1],onClose:()=>{paint()}});
+}
 function banImg(){
   const E=BN.ed,g=GIMG[E.C.key];E.img=null;if(!g){banDraw();return}
   const im=new Image(),h=E.h;im.crossOrigin='anonymous';im.onload=()=>{if(BN.ed===E&&E.h===h){E.img=im;banSize();banDraw()}};im.onerror=()=>{if(BN.ed===E&&E.h===h){E.img=false;banDraw()}};
@@ -556,7 +561,7 @@ function banEd(){
   const zo=BN.zo,zv=E.zv||{k:1},zchips=ZCL.map(([k,t,c])=>`<button class="${zo.on&&zo.t[k]?'on':''}" onclick="banZT('${k}')" aria-pressed="${!!(zo.on&&zo.t[k])}"><s style="background:${c}"></s>${t}</button>`).join('');
   const zbar=`<div class="tools" style="margin-bottom:8px"><button class="${zo.on?'on':''}" onclick="BN.zo.on=!BN.zo.on;banDraw();paint()" aria-pressed="${zo.on}">Vis zoner</button>${zchips}<span class="sep"></span><button class="${zo.line?'on':''}" onclick="BN.zo.line=!BN.zo.line;banDraw();paint()" aria-pressed="${zo.line}">Kun kant</button><span class="sep"></span><button onclick="banZoom(1/1.5)" aria-label="Zoom ud">−</button><button onclick="banZoom(1.5)" aria-label="Zoom ind">+</button><button onclick="banZoomReset()">Nulstil zoom${zv.k>1.01?' ('+zv.k.toFixed(1)+'×)':''}</button></div><p class="hint2" id="bnzh" style="margin:0 0 8px">${E.zm===false?'Ingen zonekort til dette hul.':E.zm?'Det viste er appens egne zoner (uden gemte rettelser). Rettelser ligger ovenpå.':'Henter zoner …'}</p>`;
   const map=hasImg?`<div class="tools">${tools}</div>${zbar}<div class="cv"><canvas id="bncv" width="800" height="1200" aria-label="Hulkort"></canvas></div>
-    <div class="act" style="justify-content:center"><button class="btn" onclick="banUndo()">Fortryd</button>${E.mode==='o'?`<button class="btn" onclick="banFill()">Udfyld zone</button><button class="btn" onclick="BN.ed.pol=[];banDraw()">Annullér omrids</button>`:''}<button class="bt" onclick="banSaveZ()" ${E.pend.length?'':'disabled'}>Gem zoner (${E.pend.length})</button>${fx?`<button class="btn" onclick="banClearZ()">Fjern ${fx} gemte rettelser</button>`:''}</div>
+    <div class="act" style="justify-content:center"><button class="btn" onclick="banOpenIE()" title="Ret billedet: fjern, kopiér eller flyt elementer">Billededitor</button><button class="btn" onclick="banUndo()">Fortryd</button>${E.mode==='o'?`<button class="btn" onclick="banFill()">Udfyld zone</button><button class="btn" onclick="BN.ed.pol=[];banDraw()">Annullér omrids</button>`:''}<button class="bt" onclick="banSaveZ()" ${E.pend.length?'':'disabled'}>Gem zoner (${E.pend.length})</button>${fx?`<button class="btn" onclick="banClearZ()">Fjern ${fx} gemte rettelser</button>`:''}</div>
     <p class="hint2" id="bnmsg">${E.mode==='f'?'Klik på kortet for at sætte flaget midt på green.':E.mode==='h'?'Træk for at flytte kortet. Scroll eller knib for at zoome.':E.mode==='o'?'Klik langs kanten af området, og tryk Udfyld zone.':'Vælg en zone og mal over fejlen. Rettelser ligger over det oprindelige kort og vises i appen med det samme, når de er gemt.'}</p>`
     :`<div class="nf">Der er endnu ikke noget guide-billede til denne bane. Par, indeks og længder kan allerede udfyldes og godkendes.</div>`;
   return `<div class="hero"><div><button class="btn" onclick="banBack()" style="margin-bottom:12px">← Alle baner</button><div class="eyebrow">REDIGER BANE</div><h1 style="font-size:26px">${esc(C.name)} · Hul ${E.h}</h1><p class="sub">${nOk} af ${N} huller godkendt${C.status==='active'?' · banen er aktiv':''}</p></div>
