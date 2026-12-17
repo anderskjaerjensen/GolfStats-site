@@ -169,10 +169,12 @@ const ICO={
  obj:'<circle cx="9" cy="9" r="5"/><circle cx="16" cy="15" r="4"/>',
  zf:'<path d="M4 18l4-10 6 5 6-9"/><rect x="2.5" y="16.5" width="3" height="3" fill="currentColor"/><rect x="6.5" y="6.5" width="3" height="3" fill="currentColor"/><rect x="12.5" y="11.5" width="3" height="3" fill="currentColor"/><rect x="18.5" y="2.5" width="3" height="3" fill="currentColor"/>',
  zn:'<path d="M12 5v14M5 12h14"/>',
- zd:'<path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/>'};
+ zd:'<path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/>',
+ sf:'<path d="M4 15c0-6 5-10 10-9s7 6 4 10-10 6-14-1z"/>',
+ sk:'<path d="M4 15c0-6 5-10 10-9s7 6 4 10-10 6-14-1z" stroke-width="3"/>'};
 const ti=(k)=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">${ICO[k]}</svg>`;
 const KINDS=[['rough','Rough','#3d8a2a'],['fairway','Fairway','#8cc63f'],['green','Green','#a6d94c'],['sand','Sand','#e6d3a8'],['water','Vand','#1c4d8a'],['path','Sti','#d9c9a3'],['near','Kopiér fra nærområde',null]];
-const TOOLS=[['sel','Vælg'],['move','Flyt'],null,['mark','Marker'],['clone','Clone'],['copy','Kopiér'],['fill','Erstat'],null,['zf','Form zone'],['zn','Ny zone'],['zd','Slet zone']];
+const TOOLS=[['sel','Vælg'],['move','Flyt'],null,['mark','Marker'],['clone','Clone'],['copy','Kopiér'],['fill','Erstat'],null,['sf','Tegn form'],['sk','Kontur'],null,['zf','Form zone'],['zn','Ny zone'],['zd','Slet zone']];
 const HINT={
  sel:'<b>Vælg</b> · træk for at flytte billedet, scroll for at zoome',
  mark:'<b>Marker</b> · vælg form i panelet og marker området. Polygon: klik punkter, dobbeltklik eller Enter lukker',
@@ -182,6 +184,8 @@ const HINT={
  fill:'<b>Erstat område</b> · marker det, der skal væk, og vælg hvad der skal være i stedet',
  zf:'<b>Form zone</b> · tryk på en zone · træk i punkterne · træk i cirklen for nyt punkt · højreklik fjerner et punkt · træk i fladen flytter zonen',
  zn:'<b>Ny zone</b> · vælg type i panelet, klik punkter, dobbeltklik eller Enter lukker',
+ sf:'<b>Tegn form</b> · vælg type i panelet og klik punkter · kurven bliver blød af sig selv · dobbeltklik eller Enter lukker',
+ sk:'<b>Kontur</b> · tryk på en form · træk i punkterne · træk i cirklen for nyt punkt · højreklik fjerner et punkt · Delete sletter formen',
  zd:'<b>Slet zone</b> · tryk på en zone og vælg Slet. Området overtager omgivelsernes zone'};
 const ST=()=>S;
 
@@ -215,7 +219,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 function msg(t,ok){S.msg=t;S.msgOk=!!ok;const m=S.root.querySelector('#ie-ms');if(m){m.textContent=t;m.className='ms'+(ok?' ok':'')}}
 function setTool(t){
   if(S.float&&t!=='copy'&&t!=='move')S.float=null;
-  S.tool=t;
+  S.tool=t;S.snew=[];
   if((t==='copy'||t==='move')){
     if(!S.sel){msg('Marker et område først (værktøjet Marker).');S.tool='mark'}
     else if(!S.float){
@@ -227,7 +231,7 @@ function setTool(t){
 function buildTools(){
   const tl=S.root.querySelector('#ie-tl');
   tl.innerHTML=TOOLS.map(t=>t?`<button class="t ${S.tool===t[0]?'on':''}" data-t="${t[0]}">${ti(t[0])}${t[1]}</button>`:'<div class="hr"></div>').join('')+
-   `<div class="hr"></div><div class="t lt">${ti('draw')}Tegn<br><small style="font-size:10px">fase 2</small></div><div class="t lt">${ti('obj')}Objekter<br><small style="font-size:10px">fase 2</small></div>`;
+   `<div class="hr"></div><div class="t lt">${ti('obj')}Objekter<br><small style="font-size:10px">senere</small></div>`;
   tl.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>setTool(b.dataset.t));
   S.root.querySelector('#ie-hn').innerHTML=HINT[S.tool];
 }
@@ -251,6 +255,7 @@ function buildPanel(){
     ${slider('ie-ro','Rotation',-180,180,1,S.float?S.float.rot:0,dg)}${slider('ie-sc','Størrelse',.3,2.5,.01,S.float?S.float.sc:1,pct)}${slider('ie-fx','Kantudjævning',0,30,1,p.fx,px)}
     <div class="ac"><button class="bt p" id="ie-go">Udfør</button><button class="bt" id="ie-cl">Annullér</button></div>`;
   else if(t==='zf'||t==='zn'||t==='zd')h=zPanel(t);
+  else if(t==='sf'||t==='sk')h=shPanel(t);
   h+=`<div class="cd" style="flex:1;min-height:90px"><span class="lb" style="margin-bottom:8px">Historik</span><div class="hs" id="ie-hs"></div></div>
    <div id="ie-vs"></div><div class="ms" id="ie-ms">${esc(S.msg)}</div><small id="ie-dr">${S.draftAt?'Kladde gemt '+S.draftAt+' · ':''}Originalbilledet bevares altid</small>`;
   pr.innerHTML=h;wirePanel();hist();vers();
@@ -271,6 +276,7 @@ function wirePanel(){
   r.querySelectorAll('[data-zv]').forEach(b=>b.onclick=()=>{S.z.vis[b.dataset.zv]=!S.z.vis[b.dataset.zv];buildPanel();draw()});
   r.querySelectorAll('[data-zt]').forEach(b=>b.onclick=()=>zType(b.dataset.zt));
   r.querySelectorAll('[data-zc]').forEach(b=>b.onclick=()=>{S.z.newC=b.dataset.zc;buildPanel()});
+  shWire();
   const q=(id,f)=>{const b=r.querySelector(id);if(b)b.onclick=f};q('#ie-zsm',zSmooth);q('#ie-zdp',zDup);q('#ie-zdl',zDelete);
 }
 function zPanel(t){
@@ -287,7 +293,7 @@ function zPanel(t){
 }
 function hist(){
   const h=S.root.querySelector('#ie-hs');if(!h)return;
-  const nm=op=>op.t==='fill'?'Erstat med '+(KINDS.find(k=>k[0]===op.k)||[0,op.k])[1].toLowerCase():op.t==='clone'?'Clone':(op.vac?'Flyt element':'Kopiér element');
+  const nm=op=>op.t==='shape'?'Ny '+((SHK[op.s.kind]||{n:'form'}).n.toLowerCase()):op.t==='shapes'?'Kontur på '+op.list.length+' former':op.t==='shapeset'?'Ret form/kontur':op.t==='shapedel'?'Slet form':op.t==='fill'?'Erstat med '+(KINDS.find(k=>k[0]===op.k)||[0,op.k])[1].toLowerCase():op.t==='clone'?'Clone':(op.vac?'Flyt element':'Kopiér element');
   const rows=S.ops.map((op,i)=>`<div><b>${i+1}</b>${nm(op)}</div>`).concat(S.redo.slice().reverse().map((op,i)=>`<div class="fu"><b>${S.ops.length+i+1}</b>${nm(op)}</div>`));
   h.innerHTML=rows.join('')||'<div>Ingen rettelser endnu</div>';
   const zz=zTool()&&S.z;S.root.querySelector('#ie-u').disabled=zz?!(S.z.hist&&S.z.hist.length):!S.ops.length;S.root.querySelector('#ie-r').disabled=zz?!(S.z.redoH&&S.z.redoH.length):!S.redo.length;
@@ -321,7 +327,7 @@ function draw(){
     c.save();c.setTransform(d*v.k*t.cs,d*v.k*t.sn,-d*v.k*t.sn,d*v.k*t.cs,d*(v.x+v.k*(t.cx+t.dx)),d*(v.y+v.k*(t.cy+t.dy)));
     c.drawImage(f.lp.c,bb.x-t.cx,bb.y-t.cy);c.restore();
   }
-  zdraw(c,v);
+  zdraw(c,v);shDraw(c,v);
   const lw=1.6/v.k;
   const path=(poly,close)=>{c.beginPath();poly.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));if(close)c.closePath()};
   const ants=(poly,close)=>{c.lineWidth=lw*2;c.setLineDash([7/v.k,5/v.k]);c.strokeStyle='#06110c';path(poly,close);c.stroke();c.lineDashOffset=6/v.k;c.strokeStyle='#fff';c.lineWidth=lw*1.6;path(poly,close);c.stroke();c.setLineDash([]);c.lineDashOffset=0};
@@ -333,7 +339,7 @@ function draw(){
   c.restore();
   const z=S.root.querySelector('#ie-zp');if(z)z.textContent=Math.round(v.k*100)+'%';
 }
-function putAll(){S.wg.putImageData(S.wid,0,0)}
+function putAll(){S.wg.putImageData(S.wid,0,0);renderShapes(S.wg,curShapes())}
 function rebuild(){S.wd.set(S.od.data);for(const op of S.ops)applyOp(S,op);putAll()}
 
 /* ---------- Handlinger ---------- */
@@ -385,6 +391,7 @@ function bind(){
     const[sx,sy]=pos(e),ip=toImg(sx,sy);
     if(e.button===1||S.space||S.tool==='sel'){drag={t:'pan',sx,sy,vx:S.view.x,vy:S.view.y};return}
     if(zTool()){if(e.button===2)return;zDown(ip,e);return}
+    if(shTool()){if(e.button===2)return;shDown(ip,e);return}
     if(S.tool==='mark'){
       if(S.mode==='poly'){S.cur.push(ip);draw();return}
       S.cur=[ip,ip];drag={t:'mark'};return;
@@ -402,6 +409,7 @@ function bind(){
   cv.addEventListener('pointermove',e=>{
     if(S.fail)return;const[sx,sy]=pos(e),ip=toImg(sx,sy);S.brush=ip;
     if(S.zd){zMove(ip);return}
+    if(S.sd){shMove(ip);return}
     if(!drag){if(S.tool==='clone')draw();return}
     if(drag.t==='pan'){S.view.x=drag.vx+sx-drag.sx;S.view.y=drag.vy+sy-drag.sy;draw()}
     else if(drag.t==='mark'){if(S.mode==='free')S.cur.push(ip);else S.cur[1]=ip;draw()}
@@ -410,6 +418,7 @@ function bind(){
   });
   const up=e=>{
     if(S.zd){zUp();return}
+    if(S.sd){shUp();return}
     if(!drag)return;const d=drag;drag=null;
     if(d.t==='mark'){if(S.mode==='free'||S.cur.length>=2)finishSel()}
     else if(d.t==='clone'){
@@ -418,8 +427,8 @@ function bind(){
     }
   };
   cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-  cv.addEventListener('contextmenu',e=>{e.preventDefault();if(zTool()){const[sx,sy]=pos(e);zRight(toImg(sx,sy))}});
-  cv.addEventListener('dblclick',()=>{if(S.tool==='zn'&&S.z&&S.z.newPts){S.z.newPts.pop();zFinishNew();return}if(S.tool==='mark'&&S.mode==='poly'&&S.cur.length>=3){S.cur.pop();finishSel()}});
+  cv.addEventListener('contextmenu',e=>{e.preventDefault();if(zTool()){const[sx,sy]=pos(e);zRight(toImg(sx,sy))}else if(shTool()){const[sx,sy]=pos(e);shRight(toImg(sx,sy))}});
+  cv.addEventListener('dblclick',()=>{if(S.tool==='sf'&&S.snew){S.snew.pop();shFinishNew();return}if(S.tool==='zn'&&S.z&&S.z.newPts){S.z.newPts.pop();zFinishNew();return}if(S.tool==='mark'&&S.mode==='poly'&&S.cur.length>=3){S.cur.pop();finishSel()}});
   cv.addEventListener('pointerleave',()=>{S.brush=null;if(S.tool==='clone')draw()});
   cv.addEventListener('wheel',e=>{
     e.preventDefault();if(S.fail)return;const[sx,sy]=pos(e),ip=toImg(sx,sy);
@@ -436,8 +445,10 @@ function bind(){
     if(e.key===' '&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)){S.space=true;e.preventDefault()}
     if(mod&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo()}
     else if(e.key==='Enter'&&S.tool==='zn')zFinishNew();
+    else if(e.key==='Enter'&&S.tool==='sf')shFinishNew();
+    else if((e.key==='Delete'||e.key==='Backspace')&&shTool()&&S.shs&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)){e.preventDefault();shDelete()}
     else if(e.key==='Enter'&&S.tool==='mark'&&S.mode==='poly'&&S.cur.length>=3)finishSel();
-    else if(e.key==='Escape'){if(S.z&&S.z.newPts&&S.z.newPts.length){S.z.newPts=[];draw()}else if(S.cur.length){S.cur=[];draw()}else if(S.float){S.float=null;S.tool='mark';buildTools();buildPanel();draw()}else if(S.sel){S.sel=null;buildPanel();draw()}}
+    else if(e.key==='Escape'){if(S.snew&&S.snew.length){S.snew=[];draw()}else if(S.z&&S.z.newPts&&S.z.newPts.length){S.z.newPts=[];draw()}else if(S.cur.length){S.cur=[];draw()}else if(S.float){S.float=null;S.tool='mark';buildTools();buildPanel();draw()}else if(S.sel){S.sel=null;buildPanel();draw()}}
   };
   S.ku=e=>{if(e.key===' ')S.space=false};S.rz=()=>{if(S&&!S.fail){const k=S.view.k;fit();draw()}};
   document.addEventListener('keydown',S.kd);document.addEventListener('keyup',S.ku);window.addEventListener('resize',S.rz);
@@ -468,7 +479,7 @@ async function saveDraft(){
   b.disabled=false;
 }
 async function toBlob(){
-  const c=document.createElement('canvas');c.width=S.W;c.height=S.H;c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(S.wd),S.W,S.H),0,0);
+  const c=document.createElement('canvas');c.width=S.W;c.height=S.H;const g=c.getContext('2d');g.putImageData(new ImageData(new Uint8ClampedArray(S.wd),S.W,S.H),0,0);renderShapes(g,deriveShapes());
   return await new Promise(res=>c.toBlob(res,'image/jpeg',.95));
 }
 async function publish(){
@@ -734,5 +745,206 @@ async function zSave(){
   updZBtn();draw();
 }
 
-IE._state=()=>S;
+/* ---------- Former og kontur (fase 2) ----------
+   Former er vektorkurver (bløde kurver gennem punkter) i billedets pixelkoordinater. De gemmes som handlinger
+   ('shape','shapes','shapeset','shapedel') i samme liste som resten og tegnes oven på billedet, så de kan rettes bagefter. */
+const shTool=()=>S&&(S.tool==='sf'||S.tool==='sk');
+const dp=(o)=>JSON.parse(JSON.stringify(o));
+const SHK={
+ bunker:{n:'Bunker',fill:{on:true,c:'#e4d3ad'},contour:{on:true,c:'#2b2214',w:2.2,soft:.3,a:.85,inner:false},inner:{on:true,d:.45},drop:{on:false,d:.3}},
+ green:{n:'Green',fill:{on:true,c:'#9fd266'},contour:{on:true,c:'#111111',w:2.5,soft:.3,a:.85,inner:false},inner:{on:false,d:.3},drop:{on:false,d:.3}},
+ tee:{n:'Tee',fill:{on:true,c:'#a9da72'},contour:{on:true,c:'#111111',w:1.8,soft:.3,a:.8,inner:false},inner:{on:false,d:.3},drop:{on:false,d:.3}},
+ line:{n:'Kontur',fill:{on:false,c:'#9fd266'},contour:{on:true,c:'#111111',w:2.5,soft:.3,a:.85,inner:false},inner:{on:false,d:.3},drop:{on:false,d:.3}}};
+function deriveShapes(){
+  const L=[];
+  for(const op of S.ops){
+    if(op.t==='shape')L.push(dp(op.s));
+    else if(op.t==='shapes')op.list.forEach(x=>L.push(dp(x)));
+    else if(op.t==='shapeset'){const i=L.findIndex(x=>x.id===op.id);if(i>=0)L[i]=dp(op.s)}
+    else if(op.t==='shapedel'){const i=L.findIndex(x=>x.id===op.id);if(i>=0)L.splice(i,1)}
+  }
+  return L;
+}
+function curShapes(){const L=deriveShapes();if(S.live){const i=L.findIndex(x=>x.id===S.live.id);if(i>=0)L[i]=S.live}return L}
+const shGet=id=>curShapes().find(x=>x.id===id)||null;
+const shNewId=()=>1+curShapes().reduce((a,x)=>Math.max(a,x.id),0);
+function hexA(h,a){const n=parseInt(h.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`}
+function spath(c,P,closed){
+  const n=P.length;c.beginPath();if(n<1)return;c.moveTo(P[0][0],P[0][1]);if(n===1)return;
+  const seg=closed?n:n-1;
+  for(let i=0;i<seg;i++){
+    const p0=P[closed?(i-1+n)%n:Math.max(i-1,0)],p1=P[i],p2=P[(i+1)%n],p3=P[closed?(i+2)%n:Math.min(i+2,n-1)];
+    c.bezierCurveTo(p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6,p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6,p2[0],p2[1]);
+  }
+  if(closed)c.closePath();
+}
+function renderShapes(g,list){
+  if(!list||!list.length)return;
+  const W=S.W,H=S.H;
+  for(const s of list){
+    if(!s.pts||s.pts.length<2)continue;const cl=s.closed&&s.pts.length>=3;
+    g.save();g.lineJoin='round';g.lineCap='round';
+    if(cl&&s.fill.on){
+      g.save();if(s.drop.on){g.shadowColor='rgba(0,0,0,'+(.2+.5*s.drop.d)+')';g.shadowBlur=6+14*s.drop.d;g.shadowOffsetX=3;g.shadowOffsetY=5}
+      g.fillStyle=s.fill.c;spath(g,s.pts,true);g.fill();g.restore();
+    }
+    if(cl&&s.inner.on){
+      const d=s.inner.d;g.save();spath(g,s.pts,true);g.clip();
+      g.shadowColor='rgba(25,15,0,'+(.3+.6*d)+')';g.shadowBlur=5+16*d;g.shadowOffsetX=2+4*d;g.shadowOffsetY=3+6*d;
+      g.fillStyle='#000';g.beginPath();g.rect(-W,-H,W*3,H*3);
+      // hullet i formen: tegn kurven igen modsat vej
+      spath2(g,s.pts);g.fill('evenodd');g.restore();
+    }
+    if(s.contour.on&&s.contour.w>0){
+      const k=s.contour;g.save();
+      if(cl&&k.inner){spath(g,s.pts,true);g.clip()}
+      if(k.soft>0){g.shadowColor=hexA(k.c,k.a);g.shadowBlur=k.soft*k.w*3}
+      g.strokeStyle=hexA(k.c,k.a);g.lineWidth=k.w*(cl&&k.inner?2:1);spath(g,s.pts,cl);g.stroke();g.restore();
+    }
+    g.restore();
+  }
+}
+function spath2(g,P){ /* føjer kurven til den aktuelle sti uden at starte en ny */
+  const n=P.length;g.moveTo(P[0][0],P[0][1]);
+  for(let i=0;i<n;i++){const p0=P[(i-1+n)%n],p1=P[i],p2=P[(i+1)%n],p3=P[(i+2)%n];g.bezierCurveTo(p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6,p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6,p2[0],p2[1])}
+  g.closePath();
+}
+function shPush(op){S.ops.push(op);S.redo=[];S.dirty=true}
+function shCommit(){if(!S.live)return;const s=S.live;S.live=null;shPush({t:'shapeset',id:s.id,s:dp(s)});putAll();buildPanel();draw()}
+function shLive(){const s=S.live||(S.live=dp(shGet(S.shs)));return s}
+function shNear(P,ip,k,closed){
+  /* afstand til kurven, tilnærmet med polylinjen */
+  const n=P.length;let best=1e9;
+  for(let i=0;i<(closed?n:n-1);i++){const a=P[i],b=P[(i+1)%n],dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy||1,t=clamp(((ip[0]-a[0])*dx+(ip[1]-a[1])*dy)/l,0,1);best=Math.min(best,Math.hypot(a[0]+t*dx-ip[0],a[1]+t*dy-ip[1]))}
+  return best;
+}
+function shPick(ip){
+  const L=curShapes(),tol=9/S.view.k;
+  for(let i=L.length-1;i>=0;i--){const s=L[i],cl=s.closed&&s.pts.length>=3;if(cl&&pip(s.pts,ip[0],ip[1]))return s;if(shNear(s.pts,ip,S.view.k,cl)<tol)return s}
+  return null;
+}
+function shHandle(s,ip){
+  const tol=10/S.view.k;let best=null,bd=tol;const n=s.pts.length,cl=s.closed&&n>=3;
+  s.pts.forEach((p,i)=>{const d=Math.hypot(p[0]-ip[0],p[1]-ip[1])*.8;if(d<bd){bd=d;best={t:'v',i}}});
+  for(let i=0;i<(cl?n:n-1);i++){const a=s.pts[i],b=s.pts[(i+1)%n],d=Math.hypot((a[0]+b[0])/2-ip[0],(a[1]+b[1])/2-ip[1]);if(d<bd){bd=d;best={t:'m',i}}}
+  return best;
+}
+function shDown(ip,e){
+  if(S.tool==='sf'){S.snew=S.snew||[];S.snew.push([ip[0],ip[1]]);draw();return}
+  if(S.sfree){S.sd={t:'free',pts:[ip]};return}
+  const s=S.shs&&shGet(S.shs);
+  if(s){
+    const hd=shHandle(s,ip);
+    if(hd){
+      const L=shLive();
+      if(hd.t==='m'){const a=L.pts[hd.i],b=L.pts[(hd.i+1)%L.pts.length];L.pts.splice(hd.i+1,0,[(a[0]+b[0])/2,(a[1]+b[1])/2]);hd.i++}
+      S.sd={t:'v',i:hd.i};return;
+    }
+  }
+  const hit=shPick(ip);
+  if(hit){const was=S.shs===hit.id;S.shs=hit.id;buildPanel();if(was){const L=shLive();S.sd={t:'s',sx:ip[0],sy:ip[1],orig:dp(L.pts)}}draw()}
+  else{S.shs=null;buildPanel();draw()}
+}
+function shMove(ip){
+  const d=S.sd;
+  if(d.t==='free'){d.pts.push(ip);draw();return}
+  const L=S.live;if(!L)return;
+  if(d.t==='v'){L.pts[d.i]=[clamp(ip[0],0,S.W),clamp(ip[1],0,S.H)]}
+  else if(d.t==='s'){const dx=ip[0]-d.sx,dy=ip[1]-d.sy;L.pts=d.orig.map(p=>[p[0]+dx,p[1]+dy])}
+  putAll();draw();
+}
+function shUp(){
+  const d=S.sd;S.sd=null;
+  if(d.t==='free'){
+    const pts=simplify(d.pts,6);
+    if(pts.length>=2){const s=Object.assign(dp(SHK.line),{id:shNewId(),kind:'line',closed:false,pts:pts.map(p=>[Math.round(p[0]*10)/10,Math.round(p[1]*10)/10])});shPush({t:'shape',s});S.shs=s.id;putAll();msg('Kontur tegnet.',true)}
+    buildPanel();draw();return;
+  }
+  if(S.live){const o=deriveShapes().find(x=>x.id===S.live.id),moved=!o||JSON.stringify(o.pts)!==JSON.stringify(S.live.pts);if(moved)shCommit();else{S.live=null;putAll()}}
+  buildPanel();draw();
+}
+function shRight(ip){
+  const s=S.shs&&shGet(S.shs);if(!s)return;const hd=shHandle(s,ip);if(!hd||hd.t!=='v')return;
+  const cl=s.closed&&s.pts.length>=3;if(s.pts.length<=(cl?3:2))return;
+  const L=shLive();L.pts.splice(hd.i,1);shCommit();
+}
+function shFinishNew(){
+  const pts=S.snew||[];S.snew=[];
+  if(pts.length<3){draw();return}
+  const k=S.p.sk||'bunker',s=Object.assign(dp(SHK[k]),{id:shNewId(),kind:k,closed:true,pts:pts.map(p=>[Math.round(p[0]*10)/10,Math.round(p[1]*10)/10])});
+  shPush({t:'shape',s});S.shs=s.id;S.tool='sk';putAll();buildTools();buildPanel();draw();msg('Form tegnet. Træk i punkterne for at rette den.',true);
+}
+function shDelete(){
+  if(!S.shs)return;shPush({t:'shapedel',id:S.shs});S.shs=null;S.live=null;putAll();buildPanel();draw();
+}
+function shDup(){
+  const s=S.shs&&shGet(S.shs);if(!s)return;const n=dp(s);n.id=shNewId();n.pts=n.pts.map(p=>[p[0]+14,p[1]+14]);shPush({t:'shape',s:n});S.shs=n.id;putAll();buildPanel();draw();
+}
+function shFromZones(which){
+  const z=S.z;if(!z||!z.regions){msg('Zonerne er ikke hentet endnu.');return}
+  const[fx,fy]=zfx(),list=[];
+  for(const r of z.regions){
+    if(which==='sel'?r.id!==z.sel:r.c!==which)continue;
+    const L=r.loops.slice().sort((a,b)=>Math.abs(zarea(b))-Math.abs(zarea(a)))[0];if(!L||L.length<3)continue;
+    const kind=r.c==='b'?'bunker':'line',base=dp(SHK[kind==='bunker'?'bunker':'line']);
+    base.fill.on=false;base.inner.on=false;
+    list.push(Object.assign(base,{kind:'line',closed:true,id:shNewId()+list.length,pts:L.map(p=>[Math.round(p[0]*fx*10)/10,Math.round(p[1]*fy*10)/10])}));
+  }
+  if(!list.length){msg(which==='sel'?'Vælg en zone først (værktøjet Form zone).':'Fandt ingen zoner af den type.');return}
+  shPush({t:'shapes',list});S.shs=list[0].id;putAll();buildPanel();draw();msg('Kontur lagt om '+list.length+' form'+(list.length>1?'er':'')+'. Ret punkterne, så den følger kanten.',true);
+}
+function shDraw(c,v){
+  if(!shTool())return;const lw=1.6/v.k;
+  const s=S.shs&&shGet(S.shs);
+  if(s){
+    c.save();c.setLineDash([7/v.k,5/v.k]);c.strokeStyle='#e9b44c';c.lineWidth=lw*1.4;spath(c,s.pts,s.closed&&s.pts.length>=3);c.stroke();c.setLineDash([]);
+    const n=s.pts.length,cl=s.closed&&n>=3,sz=8/v.k;
+    for(let i=0;i<(cl?n:n-1);i++){const a=s.pts[i],b=s.pts[(i+1)%n];c.fillStyle='rgba(6,17,12,.8)';c.strokeStyle='#fff';c.lineWidth=lw;c.beginPath();c.arc((a[0]+b[0])/2,(a[1]+b[1])/2,3.6/v.k,0,7);c.fill();c.stroke()}
+    for(const p of s.pts){c.fillStyle='#fff';c.strokeStyle='#06110c';c.lineWidth=lw*1.1;c.beginPath();c.rect(p[0]-sz/2,p[1]-sz/2,sz,sz);c.fill();c.stroke()}
+    c.restore();
+  }
+  if(S.tool==='sf'&&S.snew&&S.snew.length){
+    c.save();c.strokeStyle='#e9b44c';c.lineWidth=lw*1.6;spath(c,S.snew,false);c.stroke();
+    c.fillStyle='#fff';S.snew.forEach(p=>{c.beginPath();c.arc(p[0],p[1],4/v.k,0,7);c.fill()});c.restore();
+  }
+  if(S.sd&&S.sd.t==='free'){c.save();c.strokeStyle='#e9b44c';c.lineWidth=lw*1.6;c.beginPath();S.sd.pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.stroke();c.restore()}
+}
+const SPS=(o,path)=>path.split('.').reduce((a,k)=>a&&a[k],o);
+function spSet(o,path,val){const ks=path.split('.'),l=ks.pop();ks.reduce((a,k)=>a[k],o)[l]=val}
+const spSl=(path,lab,min,max,step,fmt,s)=>`<div><span class="lb">${lab}</span><div class="sl"><input type="range" data-sp="${path}" min="${min}" max="${max}" step="${step}" value="${SPS(s,path)}"><span>${fmt(SPS(s,path))}</span></div></div>`;
+const spTg=(path,lab,s)=>`<div class="sl" style="justify-content:space-between"><span class="lb" style="margin:0;width:auto;text-align:left">${lab}</span><div class="ch"><button data-spt="${path}" class="${SPS(s,path)?'on':''}">${SPS(s,path)?'Til':'Fra'}</button></div></div>`;
+function shPanel(t){
+  const s=S.shs&&shGet(S.shs);
+  if(t==='sf')return `<div><h3>Tegn form</h3><small>Vælg type, klik punkter langs kanten. Kurven bliver blød af sig selv. Dobbeltklik eller Enter lukker formen. Bagefter kan alt rettes.</small></div>
+    <div><span class="lb">Type</span><div class="ch">${['bunker','green','tee'].map(k=>`<button data-sk="${k}" class="${(S.p.sk||'bunker')===k?'on':''}">${SHK[k].n}</button>`).join('')}</div></div>
+    <small>${S.snew&&S.snew.length?S.snew.length+' punkter. Enter eller dobbeltklik lukker formen.':'Klik i billedet for at sætte det første punkt.'}</small>`;
+  const sets=`<div class="cd"><span class="lb">Sæt kontur på</span><div class="ch"><button data-sz="g">Alle greens</button><button data-sz="b">Alle bunkere</button><button data-sz="sel">Valgt zone</button><button data-sfr="1" class="${S.sfree?'on':''}">Frihånd</button></div>
+    <small style="display:block;margin-top:8px">${S.sfree?'Træk langs en kant i billedet for at tegne en kontur.':'Zonekanter bruges som udgangspunkt, og punkterne kan rettes bagefter.'}</small></div>`;
+  if(!s)return `<div><h3>Kontur</h3><small>Den sorte streg rundt om greens, bunkere og tees.</small></div>${sets}<small>Tryk på en form i billedet for at rette dens kontur.</small>`;
+  const sw=(path,cols)=>`<div class="ch">${cols.map(c=>`<button data-spv="${path}" data-val="${c}" title="${c}" style="width:30px;height:30px;padding:0;border-radius:9px;background:${c}" class="${SPS(s,path)===c?'on':''}"></button>`).join('')}<input type="color" data-sp="${path}" value="${SPS(s,path)}" style="width:34px;height:30px;border:0;background:none;padding:0"></div>`;
+  const cl=s.closed&&s.pts.length>=3;
+  return `<div><h3>${s.kind==='line'?'Kontur':SHK[s.kind]?SHK[s.kind].n:'Form'}</h3><small>${s.pts.length} punkter. Træk i punkterne for at rette.</small></div>${sets}
+   <div class="cd"><span class="lb">Kontur</span>${spTg('contour.on','Sort streg',s)}
+    <div style="margin:8px 0">${sw('contour.c',['#111111','#2b2214','#ffffff'])}</div>
+    ${spSl('contour.w','Tykkelse',.5,8,.1,v=>(+v).toFixed(1).replace('.',',')+' px',s)}${spSl('contour.soft','Blødhed',0,1,.05,v=>(+v).toFixed(2).replace('.',','),s)}${spSl('contour.a','Styrke',.1,1,.05,pct,s)}
+    ${cl?spTg('contour.inner','Kun indvendigt',s):''}</div>
+   ${cl?`<div class="cd"><span class="lb">Fyld og skygge</span>${spTg('fill.on','Fyld med farve',s)}<div style="margin:8px 0">${sw('fill.c',['#e4d3ad','#9fd266','#a9da72'])}</div>
+    ${spTg('inner.on','Indvendig skygge',s)}${spSl('inner.d','Dybde',0,1,.05,pct,s)}${spTg('drop.on','Slagskygge udenom',s)}</div>`:''}
+   <div class="ch"><button class="bt" id="ie-shdp">Duplikér</button><button class="bt" id="ie-shdl">Slet form</button></div>`;
+}
+function shWire(){
+  const r=S.root;
+  r.querySelectorAll('[data-sk]').forEach(b=>b.onclick=()=>{S.p.sk=b.dataset.sk;buildPanel()});
+  r.querySelectorAll('[data-sz]').forEach(b=>b.onclick=()=>shFromZones(b.dataset.sz));
+  r.querySelectorAll('[data-sfr]').forEach(b=>b.onclick=()=>{S.sfree=!S.sfree;buildPanel()});
+  r.querySelectorAll('[data-spt]').forEach(b=>b.onclick=()=>{const L=shLive();spSet(L,b.dataset.spt,!SPS(L,b.dataset.spt));shCommit()});
+  r.querySelectorAll('[data-spv]').forEach(b=>b.onclick=()=>{const L=shLive();spSet(L,b.dataset.spv,b.dataset.val);shCommit()});
+  r.querySelectorAll('input[data-sp]').forEach(i=>{
+    i.oninput=()=>{const L=shLive(),v=i.type==='color'?i.value:parseFloat(i.value);spSet(L,i.dataset.sp,v);const sp=i.parentNode.querySelector('span');if(sp&&i.type!=='color'){const f=i.dataset.sp;sp.textContent=f==='contour.w'?(+v).toFixed(1).replace('.',',')+' px':f==='contour.soft'?(+v).toFixed(2).replace('.',','):pct(v)}putAll();draw()};
+    i.onchange=()=>shCommit();
+  });
+  const q=(id,f)=>{const b=r.querySelector(id);if(b)b.onclick=f};q('#ie-shdp',shDup);q('#ie-shdl',shDelete);
+}
+
+IE._state=()=>S;IE._rb=()=>{rebuild();draw()};
 })();
