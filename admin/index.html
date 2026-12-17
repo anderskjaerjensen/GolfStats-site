@@ -445,7 +445,8 @@ async function txPublish(){
 }
 
 /* ---------- Baner ---------- */
-const GIMG={'hornbæk golfklub':['hornbaek','b84'],'san roque new course':['sanroque','b22'],'los moriscos':['losmoriscos','b6'],'kokkedal golfklub':['kokkedal','b2'],'elisefarm golf club':['elisefarm','b2']};
+/* [mappe, billedversion (cache), zonekortversion]. Zonerettelser gælder kun for den zonekortversion, de er lavet på. */
+const GIMG={'hornbæk golfklub':['hornbaek','b84','z1'],'san roque new course':['sanroque','b22','b22'],'los moriscos':['losmoriscos','b6','b6'],'kokkedal golfklub':['kokkedal','b2','b2'],'elisefarm golf club':['elisefarm','b2','b2']};
 const GURL='https://app.golfstats.dk/guides/';
 const ZCL=[['g','Green','#a8e08a'],['f','Fairway','#6fb34a'],['r','Rough','#2f6a3a'],['p','Sti','#caa86a'],['b','Bunker','#e6d9a6'],['w','Vand','#4aa3d6']];
 const ZBSZ=[['Lille',.003],['Mellem',.007],['Stor',.015]];
@@ -498,7 +499,7 @@ async function banOpen(key){
 }
 function banOpenIE(){
   const E=BN.ed,g=GIMG[E.C.key];if(!g||!window.IE)return;
-  IE.open({ck:E.C.key,hole:E.h,title:E.C.name+' › Hul '+E.h,imgUrl:GURL+g[0]+'/'+pad2(E.h)+'.jpg?v='+g[1],onClose:()=>{paint()}});
+  IE.open({ck:E.C.key,hole:E.h,title:E.C.name+' › Hul '+E.h,imgUrl:GURL+g[0]+'/'+pad2(E.h)+'.jpg?v='+g[1],zUrl:GURL+g[0]+'/'+pad2(E.h)+'z.png?v='+g[2],gUrl:GURL+g[0]+'/'+pad2(E.h)+'g.png?v='+g[2],zb:g[2],zoneRow:E.Z[E.h]||null,onZoneSaved:row=>{E.Z[E.h]={rev:row.rev,base:row.base,fixes:row.fixes}},onClose:()=>{banZLoad(E,E.h,g[0]);paint()}});
 }
 function banImg(){
   const E=BN.ed,g=GIMG[E.C.key];E.img=null;if(!g){banDraw();return}
@@ -692,7 +693,7 @@ function banFill(){const E=BN.ed;if(!olOk(E.pol)){const m=document.getElementByI
 async function banSaveZ(){
   const E=BN.ed,h=E.h,z=E.Z[h],g=GIMG[E.C.key];V.err='';BN.msg='';
   try{
-    const row={course_key:E.C.key,hole:h,base:z?z.base:g[1],rev:(z?z.rev:0)+1,fixes:(z?z.fixes:[]).concat(E.pend),updated_at:new Date().toISOString()};
+    const ok=z&&z.base===g[2],row={course_key:E.C.key,hole:h,base:g[2],rev:(z?z.rev:0)+1,fixes:(ok?z.fixes:[]).concat(E.pend),updated_at:new Date().toISOString()};
     await rest('POST','zone_fixes?on_conflict=course_key,hole',[row],'resolution=merge-duplicates,return=minimal');
     E.Z[h]={rev:row.rev,base:row.base,fixes:row.fixes};E.pend=[];BN.msg='Zoner gemt på hul '+h+'. Alle enheder får dem, næste gang de har net.';
   }catch(e){V.err=errT(e)}
