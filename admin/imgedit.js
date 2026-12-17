@@ -170,11 +170,12 @@ const ICO={
  zf:'<path d="M4 18l4-10 6 5 6-9"/><rect x="2.5" y="16.5" width="3" height="3" fill="currentColor"/><rect x="6.5" y="6.5" width="3" height="3" fill="currentColor"/><rect x="12.5" y="11.5" width="3" height="3" fill="currentColor"/><rect x="18.5" y="2.5" width="3" height="3" fill="currentColor"/>',
  zn:'<path d="M12 5v14M5 12h14"/>',
  zd:'<path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/>',
+ el:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="4"/>',
  sf:'<path d="M4 15c0-6 5-10 10-9s7 6 4 10-10 6-14-1z"/>',
  sk:'<path d="M4 15c0-6 5-10 10-9s7 6 4 10-10 6-14-1z" stroke-width="3"/>'};
 const ti=(k)=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">${ICO[k]}</svg>`;
 const KINDS=[['rough','Rough','#3d8a2a'],['fairway','Fairway','#8cc63f'],['green','Green','#a6d94c'],['sand','Sand','#e6d3a8'],['water','Vand','#1c4d8a'],['path','Sti','#d9c9a3'],['near','Kopiér fra nærområde',null]];
-const TOOLS=[['sel','Vælg'],['move','Flyt'],null,['mark','Marker'],['clone','Clone'],['copy','Kopiér'],['fill','Erstat'],null,['sf','Tegn form'],['sk','Kontur'],null,['zf','Form zone'],['zn','Ny zone'],['zd','Slet zone']];
+const TOOLS=[['sel','Vælg'],['move','Flyt'],null,['mark','Marker'],['clone','Clone'],['copy','Kopiér'],['fill','Erstat'],null,['el','Element'],['sf','Tegn form'],['sk','Kontur'],null,['zf','Form zone'],['zn','Ny zone'],['zd','Slet zone']];
 const HINT={
  sel:'<b>Vælg</b> · træk for at flytte billedet, scroll for at zoome',
  mark:'<b>Marker</b> · vælg form i panelet og marker området. Polygon: klik punkter, dobbeltklik eller Enter lukker',
@@ -184,6 +185,7 @@ const HINT={
  fill:'<b>Erstat område</b> · marker det, der skal væk, og vælg hvad der skal være i stedet',
  zf:'<b>Form zone</b> · tryk på en zone · træk i punkterne · træk i cirklen for nyt punkt · højreklik fjerner et punkt · træk i fladen flytter zonen',
  zn:'<b>Ny zone</b> · vælg type i panelet, klik punkter, dobbeltklik eller Enter lukker',
+ el:'<b>Element</b> · tryk på en bunker, fairway, green eller sø · den vælges automatisk · så kan den flyttes, kopieres eller slettes',
  sf:'<b>Tegn form</b> · vælg type i panelet og klik punkter · kurven bliver blød af sig selv · dobbeltklik eller Enter lukker',
  sk:'<b>Kontur</b> · tryk på en form · træk i punkterne · træk i cirklen for nyt punkt · højreklik fjerner et punkt · Delete sletter formen',
  zd:'<b>Slet zone</b> · tryk på en zone og vælg Slet. Området overtager omgivelsernes zone'};
@@ -193,7 +195,7 @@ IE.open=async function(o){
   if(S)return;
   const ck=o.ck,hole=o.hole;
   S={ck,hole,o,tool:'mark',mode:'free',ops:[],redo:[],sel:null,float:null,view:{k:1,x:0,y:0},showOrig:false,
-     p:{kind:'rough',m:.7,f:12,o:1,size:40,hard:.5,op:1,aligned:true,fx:12,rot:0,sc:1,vac:true},cs:null,msg:'',dirty:false,pub:null,cur:[],pan:null,brush:null};
+     p:{kind:'rough',m:.7,f:12,o:1,size:40,hard:.5,op:1,aligned:true,fx:12,rot:0,sc:1,vac:true,tol:24,grow:3,elz:true},cs:null,msg:'',dirty:false,pub:null,cur:[],pan:null,brush:null};
   if(!document.getElementById('ie-css')){const s=document.createElement('style');s.id='ie-css';s.textContent=CSS;document.head.appendChild(s)}
   const root=el(`<div id="ie" role="dialog" aria-label="Billededitor"><div class="tp"><button class="bt" id="ie-x">← Luk</button><b>Billededitor</b><span class="cr">${esc(o.title||'')}</span><span class="sp"></span>
    <button class="bt" id="ie-u" title="Fortryd (Ctrl+Z)">↶</button><button class="bt" id="ie-r" title="Gentag (Ctrl+Shift+Z)">↷</button>
@@ -232,7 +234,7 @@ function buildTools(){
   const tl=S.root.querySelector('#ie-tl');
   tl.innerHTML=TOOLS.map(t=>t?`<button class="t ${S.tool===t[0]?'on':''}" data-t="${t[0]}">${ti(t[0])}${t[1]}</button>`:'<div class="hr"></div>').join('')+
    `<div class="hr"></div><div class="t lt">${ti('obj')}Objekter<br><small style="font-size:10px">senere</small></div>`;
-  tl.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>setTool(b.dataset.t));
+  tl.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.elBack=null;setTool(b.dataset.t)});
   S.root.querySelector('#ie-hn').innerHTML=HINT[S.tool];
 }
 function slider(id,lab,min,max,step,val,fmt){return `<div><span class="lb">${lab}</span><div class="sl"><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"><span id="${id}v">${fmt(val)}</span></div></div>`}
@@ -256,6 +258,7 @@ function buildPanel(){
     <div class="ac"><button class="bt p" id="ie-go">Udfør</button><button class="bt" id="ie-cl">Annullér</button></div>`;
   else if(t==='zf'||t==='zn'||t==='zd')h=zPanel(t);
   else if(t==='sf'||t==='sk')h=shPanel(t);
+  else if(t==='el')h=elPanel();
   h+=`<div class="cd" style="flex:1;min-height:90px"><span class="lb" style="margin-bottom:8px">Historik</span><div class="hs" id="ie-hs"></div></div>
    <div id="ie-vs"></div><div class="ms" id="ie-ms">${esc(S.msg)}</div><small id="ie-dr">${S.draftAt?'Kladde gemt '+S.draftAt+' · ':''}Originalbilledet bevares altid</small>`;
   pr.innerHTML=h;wirePanel();hist();vers();
@@ -276,7 +279,7 @@ function wirePanel(){
   r.querySelectorAll('[data-zv]').forEach(b=>b.onclick=()=>{S.z.vis[b.dataset.zv]=!S.z.vis[b.dataset.zv];buildPanel();draw()});
   r.querySelectorAll('[data-zt]').forEach(b=>b.onclick=()=>zType(b.dataset.zt));
   r.querySelectorAll('[data-zc]').forEach(b=>b.onclick=()=>{S.z.newC=b.dataset.zc;buildPanel()});
-  shWire();
+  shWire();elWire();
   const q=(id,f)=>{const b=r.querySelector(id);if(b)b.onclick=f};q('#ie-zsm',zSmooth);q('#ie-zdp',zDup);q('#ie-zdl',zDelete);
 }
 function zPanel(t){
@@ -356,8 +359,11 @@ function commit(){
   const before=S.wd.slice();
   try{if(op.vac){op.vac.poly=op.poly;pickSource(S,op.vac)}applyOp(S,op)}catch(e){S.wd.set(before);msg('Kunne ikke udføre: '+e.message);return}
   S.ops.push(op);S.redo=[];S.float=null;S.dirty=true;
-  if(S.tool==='copy'||S.tool==='move')S.tool='mark';
+  const wasTool=S.tool;
+  if(S.tool==='copy'||S.tool==='move')S.tool=S.elBack||'mark';
+  if(S.elDel){S.tool='el'}
   putAll();buildTools();buildPanel();draw();msg('Udført.',true);
+  try{elAfter(op,wasTool)}catch(e){console.warn(e)}
 }
 function undo(){if(zTool()){zundo();return}if(!S.ops.length)return;S.redo.push(S.ops.pop());S.float=null;S.dirty=true;rebuild();buildPanel();draw()}
 function redo(){if(zTool()){zredo();return}if(!S.redo.length)return;S.ops.push(S.redo.pop());S.dirty=true;rebuild();buildPanel();draw()}
@@ -392,6 +398,7 @@ function bind(){
     if(e.button===1||S.space||S.tool==='sel'){drag={t:'pan',sx,sy,vx:S.view.x,vy:S.view.y};return}
     if(zTool()){if(e.button===2)return;zDown(ip,e);return}
     if(shTool()){if(e.button===2)return;shDown(ip,e);return}
+    if(S.tool==='el'){if(e.button===2)return;elClick(ip);return}
     if(S.tool==='mark'){
       if(S.mode==='poly'){S.cur.push(ip);draw();return}
       S.cur=[ip,ip];drag={t:'mark'};return;
@@ -944,6 +951,92 @@ function shWire(){
     i.onchange=()=>shCommit();
   });
   const q=(id,f)=>{const b=r.querySelector(id);if(b)b.onclick=f};q('#ie-shdp',shDup);q('#ie-shdl',shDelete);
+}
+
+/* ---------- Element (fase 2b): tryk på et element, så vælges det automatisk ----------
+   Tryllestav med zonekortet som støtte. Resultatet er den samme markering som Marker giver, så Flyt, Kopiér og Erstat kan bruges direkte.
+   Zonen følger med, så billede og zonekort forbliver ens. */
+function morph(m,w,h,r,grow){
+  const t=new Uint8Array(m.length),o=new Uint8Array(m.length);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){let v=grow?0:1;for(let k=-r;k<=r;k++){const xx=x+k;if(xx<0||xx>=w){if(!grow)v=0;continue}const q=m[y*w+xx];if(grow&&q){v=1;break}if(!grow&&!q){v=0;break}}t[y*w+x]=v}
+  for(let x=0;x<w;x++)for(let y=0;y<h;y++){let v=grow?0:1;for(let k=-r;k<=r;k++){const yy=y+k;if(yy<0||yy>=h){if(!grow)v=0;continue}const q=t[yy*w+x];if(grow&&q){v=1;break}if(!grow&&!q){v=0;break}}o[y*w+x]=v}
+  return o;
+}
+const elDil=(m,w,h,r)=>r>0?morph(m,w,h,r,true):m;
+const elEro=(m,w,h,r)=>r>0?morph(m,w,h,r,false):m;
+function elSegment(sx,sy,tol,grow){
+  const{W,H,wd}=S,R=320,x0=Math.max(0,Math.round(sx)-R),y0=Math.max(0,Math.round(sy)-R),x1=Math.min(W,Math.round(sx)+R),y1=Math.min(H,Math.round(sy)+R),w=x1-x0,h=y1-y0;
+  const ch=[0,1,2].map(c=>{const a=new Float32Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)a[y*w+x]=wd[((y0+y)*W+x0+x)*4+c];boxBlur(a,w,h,2);return a});
+  const px=Math.round(sx)-x0,py=Math.round(sy)-y0,si=py*w+px,seed=[ch[0][si],ch[1][si],ch[2][si]];
+  /* tilladt område: zonen under klikket, udvidet */
+  let allow=null,reg=null;
+  const z=S.z;
+  if(z&&z.regions){const[fx,fy]=zfx();reg=zpick(sx/fx,sy/fy);
+    if(reg){const loops=reg.loops.map(L=>L.map(p=>[p[0]*fx-x0,p[1]*fy-y0]));allow=elDil(zraster(loops,w,h),w,h,26)}}
+  const m=new Uint8Array(w*h),q=[si];m[si]=1;const t2=tol*tol;
+  for(let k=0;k<q.length;k++){const p=q[k],x=p%w,y=(p/w)|0;
+    for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=w||ny>=h)continue;const j=ny*w+nx;if(m[j])continue;
+      if(allow&&!allow[j])continue;
+      const d0=ch[0][j]-seed[0],d1=ch[1][j]-seed[1],d2=ch[2][j]-seed[2];
+      if(d0*d0+d1*d1+d2*d2<=t2){m[j]=1;q.push(j)}}}
+  let mk=elEro(elDil(m,w,h,3),w,h,3);   /* luk små huller */
+  mk=elDil(mk,w,h,Math.round(grow));
+  const comps=zlabel(mk,w,h).sort((a,b)=>b.length-a.length);
+  let main=comps.find(c=>c.length>=30&&mk[si]);if(!main)main=comps[0];
+  if(!main||main.length<40)return null;
+  const loops=ztrace(main,w,h).sort((a,b)=>Math.abs(zarea(b))-Math.abs(zarea(a)));
+  if(!loops.length)return null;
+  let L=zdp(loops[0],1.4);L=zsmooth(L);
+  return{poly:L.map(p=>[p[0]+x0,p[1]+y0]),area:main.length,reg,leaked:main.length>w*h*.5};
+}
+function elClick(ip){
+  S.elSeed=[ip[0],ip[1]];elRun();
+}
+function elRun(){
+  if(!S.elSeed)return;
+  const r=elSegment(S.elSeed[0],S.elSeed[1],S.p.tol,S.p.grow);
+  if(!r){msg('Fandt intet element her. Prøv at øge følsomheden eller tryk et andet sted.');return}
+  S.sel=r.poly;S.elz=r.reg?r.reg.id:null;S.elInfo={c:r.reg?r.reg.c:null,area:r.area,leaked:r.leaked};
+  msg(r.leaked?'Markeringen blev meget stor. Sænk følsomheden.':'');buildPanel();draw();
+}
+function elPanel(){
+  const p=S.p,i=S.elInfo,sel=S.sel&&S.elInfo;
+  const nm=i&&i.c?ZNM[i.c]:'Element';
+  return `<div><h3>Element</h3><small>Tryk på en bunker, fairway, green eller sø. Elementet vælges automatisk. Zonekortet hjælper med at finde kanten.</small></div>
+   ${slider('ie-tol','Følsomhed',6,60,1,p.tol,v=>Math.round(v))}${slider('ie-gr','Kant udenom',0,12,1,p.grow,px)}
+   <small style="margin-top:-8px">Større følsomhed tager mere med. Kant udenom tager konturen og skyggen med.</small>
+   ${sel?`<div class="cd"><span class="lb" style="margin-bottom:6px">Valgt: ${nm}</span><small>${i.area} pixels${S.elz&&S.z?' · zonen følger med':''}</small>
+   <div class="ch" style="margin-top:10px"><button class="bt" id="ie-elmv">Flyt</button><button class="bt" id="ie-elcp">Kopiér</button><button class="bt" id="ie-eldl">Slet</button></div>
+   <div class="ch" style="margin-top:8px"><button class="${p.elz?'on':''}" id="ie-elzs">Flyt zonen med: ${p.elz?'til':'fra'}</button></div></div>`:'<small>Intet element valgt.</small>'}`;
+}
+function elWire(){
+  const r=S.root,q=(id,f)=>{const b=r.querySelector(id);if(b)b.onclick=f};
+  const t=r.querySelector('#ie-tol'),g=r.querySelector('#ie-gr');
+  if(t)t.oninput=()=>{S.p.tol=+t.value;r.querySelector('#ie-tolv').textContent=Math.round(+t.value)};if(t)t.onchange=()=>elRun();
+  if(g)g.oninput=()=>{S.p.grow=+g.value;r.querySelector('#ie-grv').textContent=px(+g.value)};if(g)g.onchange=()=>elRun();
+  q('#ie-elmv',()=>{S.elBack='el';setTool('move')});
+  q('#ie-elcp',()=>{S.elBack='el';setTool('copy')});
+  q('#ie-eldl',()=>{const sf=S.p.f;S.p.kind='rough';S.p.f=6;S.elDel=true;S.tool='fill';commit();S.elDel=false;S.p.f=sf});
+  q('#ie-elzs',()=>{S.p.elz=!S.p.elz;buildPanel()});
+}
+function elXf(op,poly){
+  const bb=bboxOf(poly,op.f*2+4,S.W,S.H),a=op.rot*Math.PI/180,cs=Math.cos(a)*op.sc,sn=Math.sin(a)*op.sc,cx=bb.x+bb.w/2,cy=bb.y+bb.h/2;
+  return p=>{const ux=p[0]-cx,uy=p[1]-cy;return[cx+op.dx+ux*cs-uy*sn,cy+op.dy+ux*sn+uy*cs]};
+}
+function elAfter(op,tool){
+  const z=S.z,fromEl=S.elBack==='el'||S.elDel,clr=()=>{if(fromEl){S.sel=null;S.elz=null;S.elInfo=null;buildPanel();draw()}};
+  if(!S.elz||!z||!z.regions||!S.p.elz){clr();return}
+  const r=z.regions.find(x=>x.id===S.elz);if(!r){clr();return}
+  const[fx,fy]=zfx();
+  if(op.t==='fill'&&S.elDel){zsnap();z.sel=r.id;zDelete();msg('Elementet er slettet, og zonen er fjernet. Husk Gem zoner.',true)}
+  else if(op.t==='paste'){
+    const f=elXf(op,op.poly),mv=L=>L.map(p=>{const q=f([p[0]*fx,p[1]*fy]);return[q[0]/fx,q[1]/fy]});
+    zsnap();
+    if(op.vac){r.loops=r.loops.map(mv)}
+    else{const n={id:++z.nid,c:r.c,loops:r.loops.map(mv),orig:null};z.regions.push(n);z.sel=n.id}
+    msg(op.vac?'Elementet er flyttet, og zonen er flyttet med. Husk Gem zoner.':'Elementet er kopieret, og der er lavet en ny zone. Husk Gem zoner.',true);
+  }
+  S.sel=null;S.elz=null;S.elInfo=null;updZBtn();buildPanel();draw();
 }
 
 IE._state=()=>S;IE._rb=()=>{rebuild();draw()};
