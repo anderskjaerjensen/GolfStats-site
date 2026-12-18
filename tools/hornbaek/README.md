@@ -16,3 +16,8 @@ Alt her er til admin-arbejdet (ikke appen). Rettelser gemmes i **osm_rettelser.j
 ## Rettelser (nu)
 - Hul 1: OSM-bunker `way/854589325` fjernet (er rough). Ny fairwaybunker tilføjet.
 - Hul 18: fairway mangler i OSM. Kladde i `osm_rettelser.json` (`godkendt:false`).
+
+## Banekort-editor (admin → Banekort)
+Alle zoner kan rettes i admin → Banekort (luftfoto 2026 + polygoner). Rettelser gemmes i Supabase (tabel `banekort`, se `GolfStats-banekort.sql`).
+Hent dem som .json i editoren og læg filen her som `tools/hornbaek/banekort.json` – så bruger `osm_out.py` og `osm_z.py` automatisk den (frem for OSM + osm_rettelser.json).
+Luftfotoet (`hornbaek-samlet-2026.jpg`, lavet af `full_map.py`) ligger i den private bucket `banekort` (ikke i repoet).

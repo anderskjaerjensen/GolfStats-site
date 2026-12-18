@@ -88,6 +88,7 @@ textarea.fld{resize:vertical;min-height:44px}.fld:focus{outline:2px solid rgba(1
 <div class="bg"></div>
 <div id="app"></div>
 <script src="imgedit.js"></script>
+<script src="banekort.js"></script>
 <script>
 /* GolfStats Admin: læser kun gennem Supabase-funktioner, der selv tjekker is_admin(). */
 const SB_URL='https://rdkkwtzwjfbnrribenkw.supabase.co',SB_KEY='sb_publishable_OuIEifbTgQLA-B6ZFuucAw_eYGN4cVE';
@@ -101,7 +102,7 @@ const pc=(a,b)=>b?Math.round(100*a/b):0;
 const G='#5fc78d',Y='#e9b44c',R='#e5645c';
 const STL={done:'Gennemført',early:'Afbrudt',abandoned:'Afbrudt',live:'Live',deleted:'Slettet'};
 const V={tab:(location.hash||'#overblik').slice(1),state:'all',days:90,course:'',rcourse:'',rdays:365,page:0,PS:50,courses:null,data:null,err:'',busy:false,stamp:null,email:''};
-if(!['overblik','runder','rapporter','tekst','baner'].includes(V.tab))V.tab='overblik';
+if(!['overblik','runder','rapporter','tekst','baner','kort'].includes(V.tab))V.tab='overblik';
 let ses=null;try{ses=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){}
 const now=()=>Math.floor(Date.now()/1000);
 function store(){try{if(ses)localStorage.setItem(LS,JSON.stringify(ses));else localStorage.removeItem(LS)}catch(e){}}
@@ -182,7 +183,7 @@ function mins(m){if(m==null)return '–';const h=Math.floor(m/60),r=Math.round(m
 function when(t){try{return new Date(t).toLocaleString('da-DK',{weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Copenhagen'})}catch(e){return ''}}
 /* ---------- skal ---------- */
 function shell(inner){
-  const T=[['overblik','Overblik'],['runder','Runder'],['rapporter','Rapporter'],['tekst','Tekstbibliotek'],['baner','Baner']];
+  const T=[['overblik','Overblik'],['runder','Runder'],['rapporter','Rapporter'],['tekst','Tekstbibliotek'],['baner','Baner'],['kort','Banekort']];
   $('#app').innerHTML=`<div class="top"><img src="../logo.png" alt=""><b>GolfStats Admin</b><div class="tabs" role="tablist">${T.map(([k,l])=>`<button role="tab" class="${V.tab===k?'on':''}" aria-selected="${V.tab===k}" onclick="setTab('${k}')">${l}</button>`).join('')}</div><div class="sp"></div><span class="who">${esc((ses&&ses.em)||'')}</span><button class="btn" onclick="logout()">Log ud</button></div><div class="wrap">${inner}</div>`;
 }
 function setTab(k){V.tab=k;V.page=0;V.data=null;try{history.replaceState(null,'','#'+k)}catch(e){}load()}
@@ -459,6 +460,12 @@ async function banLoad(){
   const ag={};hs.forEach(h=>{const a=ag[h.course_key]||(ag[h.course_key]={n:0,ok:0});a.n++;if(h.approved)a.ok++});
   BN.list=cs;BN.agg=ag;
 }
+function kortTab(){
+  return `<div class="hero"><div><div class="eyebrow">ADMINISTRATION</div><h1>Banekort</h1><p class="sub">Ét samlet luftfoto af hele banen med alle zoner (fairway, green, bunker, vand, tee). Ret formerne her, så følger rettelserne med på alle huludsnit og zonekort.</p></div></div>
+  <div class="row"><button class="bt" onclick="kortOpen()">Åbn banekort-editor</button></div>
+  <div class="sub" style="margin-top:14px;max-width:720px">Rettelser gemmes i Supabase (tabellen banekort). Brug «Hent .json» i editoren, når du vil give rettelserne videre til huludsnit og zonekort. Kræver, at GolfStats-banekort.sql er kørt, og at luftfotoet er lagt i den private lagerplads.</div>`;
+}
+function kortOpen(){BK.open({ck:'hornbæk golfklub',rest,token,SB_URL,SB_KEY})}
 function baner(){
   if(BN.ed)return banEd();
   if(!BN.list)return '<div class="empty">Henter …</div>';
@@ -721,6 +728,7 @@ async function load(){
   try{
     if(V.tab==='tekst'){await txLoad()}
     else if(V.tab==='baner'){if(!BN.ed)await banLoad()}
+    else if(V.tab==='kort'){}
     else{await ensureCourses();
     if(V.tab==='overblik'){V.data=await rpc('rd_admin_overview',{p_days:V.days,p_course:V.course||null,p_state:V.state})}
     else if(V.tab==='runder'){V.data=await rpc('rd_admin_rounds',{p_days:V.days,p_course:V.course||null,p_state:V.state,p_limit:V.PS,p_offset:V.page*V.PS})}
@@ -739,6 +747,7 @@ function paint(){
   else if(V.tab==='runder')h=runder(V.data||{total:0,rows:[]});
   else if(V.tab==='tekst')h=tekst();
   else if(V.tab==='baner')h=baner();
+  else if(V.tab==='kort')h=kortTab();
   else h=rapport(V.data);
   if(V.err&&((V.tab==='baner'&&!BN.list&&!BN.ed)||(V.tab==='tekst'&&!V.tx)))h='<div class="hero"><div><div class="eyebrow">ADMINISTRATION</div><h1>'+(V.tab==='baner'?'Baner':'Tekstbibliotek')+'</h1></div></div>'+warn()+'<div class="row"><button class="bt" onclick="load()">Prøv igen</button></div>';
   shell(h);

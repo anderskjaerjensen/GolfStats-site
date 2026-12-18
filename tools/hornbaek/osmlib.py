@@ -29,8 +29,19 @@ def frame_affine(n):
     """app-px -> lokale meter er affin; returnér (A_inv) der tager (øst,nord,1) -> app-px"""
     t=load_frame(n);p=t['inv']([[0,0],[1,0],[0,1]])
     Af=np.array([[p[1,0]-p[0,0],p[2,0]-p[0,0],p[0,0]],[p[1,1]-p[0,1],p[2,1]-p[0,1],p[0,1]],[0,0,1]]);return np.linalg.inv(Af)
+KINDS={'fairway','green','bunker','tee','water','water_hazard'}
 def load_osm(med_kladder=False):
-    """OpenStreetMap-data med vores rettelser. med_kladder=True medtager også ikke-godkendte forslag."""
+    """Zoner til værktøjerne. Findes banekort.json (hentet fra Banekort-editoren i admin), bruges den (alle former,
+    stier/linjer tages fra OSM). Ellers OpenStreetMap + osm_rettelser.json. med_kladder=True medtager også kladder."""
+    bk=f'{HERE}/banekort.json'
+    if os.path.exists(bk):
+        doc=json.load(open(bk));d=json.load(open(f'{DATA}/hornbaek-osm.geojson'))
+        d['features']=[f for f in d['features'] if not(f['geometry']['type']=='Polygon' and (f['properties'].get('golf') or f['properties'].get('natural')) in KINDS)]
+        for s in doc['shapes']:
+            if s.get('st')=='kladde' and not med_kladder:continue
+            pr={'natural':'water'} if s['t']=='water' else {'golf':s['t']}
+            d['features'].append({'type':'Feature','id':s['id'],'properties':pr,'geometry':{'type':'Polygon','coordinates':[s['ll']+[s['ll'][0]]]}})
+        return d
     d=json.load(open(f'{DATA}/hornbaek-osm.geojson'));r=json.load(open(f'{HERE}/osm_rettelser.json'))
     ex={e['osm'] for e in r.get('fjern',[])}
     d['features']=[f for f in d['features'] if f.get('id') not in ex]
